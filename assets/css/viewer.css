@@ -21,6 +21,10 @@
 	box-sizing: border-box;
 }
 
+.wp-pdf-embed__toolbar[hidden] {
+	display: none;
+}
+
 .wp-pdf-embed__button {
 	display: inline-flex;
 	align-items: center;
