@@ -1,0 +1,12 @@
+{
+  "kind": "plugin",
+  "slug": "wp-pdf-embed",
+  "package_paths": [
+    "wp-pdf-embed.php",
+    "assets/",
+    "block/",
+    "includes/",
+    "readme.txt",
+    "README.md"
+  ]
+}

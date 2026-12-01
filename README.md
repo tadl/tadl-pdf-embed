@@ -4,7 +4,7 @@ A self-contained WordPress plugin for embedding local Media Library PDFs with a 
 
 The viewer includes continuous scrolling, jump-to-page navigation, text search and highlighting, internal and external PDF links, full-screen/mobile behavior, optional downloads, and opt-in view/download counts.
 
-See [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) for general instructions or [`docs/AVADA-USER-GUIDE.md`](docs/AVADA-USER-GUIDE.md) for the complete Avada workflow.
+See [the usage guide](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed) for general instructions or [`docs/AVADA-USER-GUIDE.md`](docs/AVADA-USER-GUIDE.md) for the complete Avada workflow.
 
 ## Shortcode
 
@@ -14,15 +14,9 @@ See [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) for general instructions or [`doc
 
 Additional mobile attributes are `mobilewidth`, `mobiletext`, and `disablezoom`. Tracking is deliberately opt-in; counts appear in the PDF attachment details in the Media Library.
 
-## Updating WP PDF Embed
+## Plugin updates
 
-Sites running 1.0.5 or earlier need a one-time ZIP upgrade to receive updates from TADL.
-
-1. Download the latest published ZIP (version 1.0.6 or later). [WP PDF Embed downloads](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed)
-2. In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, select the ZIP and click **Install Now**.
-3. On the comparison screen, choose **Replace current with uploaded**. Under **Plugins → Installed Plugins**, confirm that WP PDF Embed is active and shows the uploaded version.
-
-For subsequent releases, keep WP PDF Embed active. Open **Dashboard → Updates** and click **Check again**. When an update appears, select WP PDF Embed and click **Update Plugins**, or open **Plugins → Installed Plugins** and click **Update now** in its row. To have WordPress install future releases automatically, choose **Enable auto-updates** in that row.
+See the [usage guide](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed) for the one-time upgrade from older installations and how to check for later releases in WordPress.
 
 ## Development
 
