@@ -44,4 +44,6 @@ node --check block/editor.js
 
 For an interactive viewer check, serve the repository over HTTP and open `tests/manual-viewer.html`. The harness uses Mozilla's public PDF.js sample document.
 
-PDF.js 3.11.174 is distributed under the Apache License 2.0. Its license is included at `assets/vendor/LICENSE`.
+The viewer uses Mozilla’s legacy browser build. Its browser support includes Chrome 125+ and Safari 18+. The web server must serve `.mjs` files with a JavaScript MIME type. [PDF.js browser support](https://github.com/mozilla/pdf.js/wiki/Frequently-Asked-Questions#which-browsers-are-supported)
+
+The two modules in `assets/vendor/pdfjs-6.5.438/` come from the `legacy/build/` directory of the `pdfjs-dist` 6.5.438 npm package. Its `gitHead` matches the upstream release tag. The character maps, fonts, color profiles and image decoders alongside them come from the same package. Keep these assets and their accompanying licenses together when upgrading. The PDF.js license is in `assets/vendor/LICENSE`. [Mozilla release](https://github.com/mozilla/pdf.js/releases/tag/v6.5.438) · [npm package](https://www.npmjs.com/package/pdfjs-dist/v/6.5.438)

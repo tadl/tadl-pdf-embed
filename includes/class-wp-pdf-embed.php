@@ -44,23 +44,9 @@ final class WP_PDF_Embed {
 	 */
 	public function register() {
 		wp_register_script(
-			'wp-pdf-embed-pdfjs',
-			WP_PDF_EMBED_URL . 'assets/vendor/pdf.min.js',
-			array(),
-			'3.11.174',
-			true
-		);
-
-		wp_add_inline_script(
-			'wp-pdf-embed-pdfjs',
-			'window.pdfjsLib.GlobalWorkerOptions.workerSrc = ' . wp_json_encode( WP_PDF_EMBED_URL . 'assets/vendor/pdf.worker.min.js' ) . ';',
-			'after'
-		);
-
-		wp_register_script(
 			'wp-pdf-embed-viewer',
 			WP_PDF_EMBED_URL . 'assets/js/viewer.js',
-			array( 'wp-pdf-embed-pdfjs' ),
+			array(),
 			WP_PDF_EMBED_VERSION,
 			true
 		);
@@ -69,6 +55,7 @@ final class WP_PDF_Embed {
 			'wp-pdf-embed-viewer',
 			'wpPdfEmbedL10n',
 			array(
+				'pdfjsBaseUrl'    => WP_PDF_EMBED_URL . 'assets/vendor/pdfjs-6.5.438/',
 				'loading'         => __( 'Loading PDF…', 'wp-pdf-embed' ),
 				'loadError'       => __( 'The PDF could not be loaded.', 'wp-pdf-embed' ),
 				'passwordPrompt'  => __( 'Enter the password for this PDF:', 'wp-pdf-embed' ),

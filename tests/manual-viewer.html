@@ -10,9 +10,7 @@
 <body>
 	<h1>WP PDF Embed manual viewer test</h1>
 	<div class="wp-pdf-embed" style="width:100%;height:700px" data-url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf" data-title="PDF.js sample" data-page="1" data-toolbar="true" data-download="true" data-continuous="true" data-search="true" data-new-window="true" data-track="false" data-attachment-id="0" data-mobile-width="0" data-mobile-text="View PDF full screen" data-disable-zoom="false" role="region" aria-label="PDF viewer: PDF.js sample"><div class="wp-pdf-embed__status" role="status">Loading PDF…</div></div>
-	<script>window.wpPdfEmbedL10n = {};</script>
-	<script src="../assets/vendor/pdf.min.js"></script>
-	<script>window.pdfjsLib.GlobalWorkerOptions.workerSrc = '../assets/vendor/pdf.worker.min.js';</script>
+	<script>window.wpPdfEmbedL10n = { pdfjsBaseUrl: new URL('../assets/vendor/pdfjs-6.5.438/', location.href).href };</script>
 	<script src="../assets/js/viewer.js"></script>
 </body>
 </html>

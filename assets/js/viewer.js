@@ -144,22 +144,33 @@
 		}
 	};
 
-	Viewer.prototype.load = function () {
+	Viewer.prototype.load = async function () {
 		var self = this;
-		var task = window.pdfjsLib.getDocument( { url: this.url } );
-		task.onPassword = function ( updatePassword ) {
-			var password = window.prompt( text( 'passwordPrompt', 'Enter the password for this PDF:' ) );
-			if ( password !== null ) { updatePassword( password ); } else { self.showError( text( 'passwordError', 'A password is required to open this PDF.' ) ); }
-		};
-		task.promise.then( function ( pdf ) {
-			self.pdf = pdf;
-			self.pageNumber = Math.min( self.pageNumber, pdf.numPages );
-			self.pageInput.max = String( pdf.numPages );
-			self.pageCount.textContent = text( 'of', 'of' ) + ' ' + pdf.numPages;
-			self.createPageViews();
-			self.updateControls();
-			self.track( 'view' );
-		} ).catch( function () { self.showError( text( 'loadError', 'The PDF could not be loaded.' ) ); } );
+		try {
+			var base = l10n.pdfjsBaseUrl;
+			this.pdfjs = await import( base + 'pdf.min.mjs' );
+			this.pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+			var task = this.pdfjs.getDocument( {
+				url: this.url,
+				cMapUrl: base + 'cmaps/',
+				standardFontDataUrl: base + 'standard_fonts/',
+				iccUrl: base + 'iccs/',
+				wasmUrl: base + 'wasm/'
+			} );
+			task.onPassword = function ( updatePassword ) {
+				var password = window.prompt( text( 'passwordPrompt', 'Enter the password for this PDF:' ) );
+				if ( password !== null ) { updatePassword( password ); } else { self.showError( text( 'passwordError', 'A password is required to open this PDF.' ) ); }
+			};
+			this.pdf = await task.promise;
+			this.pageNumber = Math.min( this.pageNumber, this.pdf.numPages );
+			this.pageInput.max = String( this.pdf.numPages );
+			this.pageCount.textContent = text( 'of', 'of' ) + ' ' + this.pdf.numPages;
+			this.createPageViews();
+			this.updateControls();
+			this.track( 'view' );
+		} catch ( error ) {
+			this.showError( text( 'loadError', 'The PDF could not be loaded.' ) );
+		}
 	};
 
 	Viewer.prototype.createPageViews = function () {
@@ -214,12 +225,11 @@
 		if ( ! view || ! view.page || view.renderedScale === view.viewport.scale ) { return; }
 		if ( view.renderTask ) { view.renderTask.cancel(); }
 		var outputScale = Math.min( window.devicePixelRatio || 1, 2 );
-		var context = view.canvas.getContext( '2d' );
 		view.canvas.width = Math.floor( view.viewport.width * outputScale );
 		view.canvas.height = Math.floor( view.viewport.height * outputScale );
 		view.canvas.style.width = Math.floor( view.viewport.width ) + 'px';
 		view.canvas.style.height = Math.floor( view.viewport.height ) + 'px';
-		view.renderTask = view.page.render( { canvasContext: context, viewport: view.viewport, transform: outputScale !== 1 ? [ outputScale, 0, 0, outputScale, 0, 0 ] : null } );
+		view.renderTask = view.page.render( { canvas: view.canvas, viewport: view.viewport, transform: outputScale !== 1 ? [ outputScale, 0, 0, outputScale, 0, 0 ] : null } );
 		view.renderTask.promise.then( function () { view.renderedScale = view.viewport.scale; self.renderAnnotations( view ); self.drawHighlights( view ); } ).catch( function ( error ) {
 			if ( ! error || error.name !== 'RenderingCancelledException' ) { self.showError( text( 'loadError', 'The PDF could not be loaded.' ) ); }
 		} );
@@ -366,7 +376,7 @@
 		this.searchMatches.forEach( function ( match, matchIndex ) {
 			if ( match.page !== view.number ) { return; }
 			var item = view.textContent.items[ match.itemIndex ];
-			var transform = window.pdfjsLib.Util.transform( view.viewport.transform, item.transform );
+			var transform = self.pdfjs.Util.transform( view.viewport.transform, item.transform );
 			var height = Math.max( 4, Math.hypot( transform[ 2 ], transform[ 3 ] ) );
 			var itemWidth = Math.max( 4, item.width * view.viewport.scale );
 			var highlight = document.createElement( 'span' );
