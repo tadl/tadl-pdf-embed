@@ -36,7 +36,15 @@ Features:
 2. Activate "WP PDF Embed" in the Plugins screen.
 3. Add a "PDF Embed" block, or click "Add PDF Embed" above the classic editor.
 
-For sites running 1.0.5 or earlier, upload the new ZIP once and choose "Replace current with uploaded". While the plugin is active, WordPress checks TADL WordPress Tools for subsequent releases. Enable auto-updates on the Plugins screen for automatic installation.
+= Updating WP PDF Embed =
+
+Sites running 1.0.5 or earlier need a one-time ZIP upgrade to receive updates from TADL.
+
+1. Download the latest published ZIP (version 1.0.6 or later). [WP PDF Embed downloads](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed)
+2. In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, select the ZIP and click **Install Now**.
+3. On the comparison screen, choose **Replace current with uploaded**. Under **Plugins → Installed Plugins**, confirm that WP PDF Embed is active and shows the uploaded version.
+
+For subsequent releases, keep WP PDF Embed active. Open **Dashboard → Updates** and click **Check again**. When an update appears, select WP PDF Embed and click **Update Plugins**, or open **Plugins → Installed Plugins** and click **Update now** in its row. To have WordPress install future releases automatically, choose **Enable auto-updates** in that row.
 
 == Shortcode ==
 
