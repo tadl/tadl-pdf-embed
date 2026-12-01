@@ -3,7 +3,7 @@ Tags: pdf, embed, document, viewer, block
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,8 @@ Features:
 2. Activate "WP PDF Embed" in the Plugins screen.
 3. Add a "PDF Embed" block, or click "Add PDF Embed" above the classic editor.
 
+For sites running 1.0.5 or earlier, upload the new ZIP once and choose "Replace current with uploaded". While the plugin is active, WordPress checks TADL WordPress Tools for subsequent releases. Enable auto-updates on the Plugins screen for automatic installation.
+
 == Shortcode ==
 
 Embed a Media Library PDF:
@@ -59,6 +61,10 @@ No. The included PDF.js library renders the file in the visitor's browser.
 Browsers require the remote server to allow your site's origin with CORS headers. Upload the PDF to the WordPress Media Library if you do not control the remote server.
 
 == Changelog ==
+
+= 1.0.6 =
+
+* Enable manual and automatic plugin updates from TADL WordPress Tools.
 
 = 1.0.5 =
 
