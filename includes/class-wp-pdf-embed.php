@@ -198,7 +198,7 @@ final class WP_PDF_Embed {
 		$continuous     = ! isset( $attributes['continuousScroll'] ) || $this->to_bool( $attributes['continuousScroll'] );
 		$show_search    = ! isset( $attributes['showSearch'] ) || $this->to_bool( $attributes['showSearch'] );
 		$new_window     = ! isset( $attributes['openLinksNewTab'] ) || $this->to_bool( $attributes['openLinksNewTab'] );
-		$track_events   = isset( $attributes['trackEvents'] ) && $this->to_bool( $attributes['trackEvents'] );
+		$track_events   = $attachment_id && isset( $attributes['trackEvents'] ) && $this->to_bool( $attributes['trackEvents'] );
 		$mobile_width   = min( 1000, absint( $attributes['mobileWidth'] ?? 500 ) );
 		$mobile_text    = sanitize_text_field( $attributes['mobileText'] ?? __( 'View PDF full screen', 'wp-pdf-embed' ) );
 		$disable_zoom   = isset( $attributes['disableDeviceZoom'] ) && $this->to_bool( $attributes['disableDeviceZoom'] );
@@ -224,6 +224,13 @@ final class WP_PDF_Embed {
 			'aria-label'    => $label,
 		);
 
+		if ( $track_events ) {
+			$wrapper_values['data-track-view'] = $this->tracking_token( $attachment_id, 'view' );
+			if ( $show_toolbar && $allow_download ) {
+				$wrapper_values['data-track-download'] = $this->tracking_token( $attachment_id, 'download' );
+			}
+		}
+
 		if ( $is_block ) {
 			$wrapper_attributes = get_block_wrapper_attributes( $wrapper_values );
 		} else {
@@ -240,6 +247,11 @@ final class WP_PDF_Embed {
 		);
 	}
 
+	private function tracking_token( $attachment_id, $event ) {
+		// Public viewer markup can be cached, so this opt-in token is independent of session and time.
+		return hash_hmac( 'sha256', 'wp_pdf_embed_track:' . $attachment_id . ':' . $event, wp_salt( 'nonce' ) );
+	}
+
 	/**
 	 * Record a public view or download for a local PDF attachment.
 	 *
@@ -248,17 +260,23 @@ final class WP_PDF_Embed {
 	 * @return void
 	 */
 	public function track_event() {
-		$attachment_id = isset( $_POST['attachment_id'] ) ? absint( $_POST['attachment_id'] ) : 0;
-		$event         = isset( $_POST['event'] ) ? sanitize_key( wp_unslash( $_POST['event'] ) ) : '';
+		$attachment_id = filter_var( $_POST['attachment_id'] ?? '', FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) );
+		$event         = $_POST['event'] ?? '';
+		$token         = $_POST['token'] ?? '';
 
-		if ( ! $attachment_id || 'application/pdf' !== get_post_mime_type( $attachment_id ) || ! in_array( $event, array( 'view', 'download' ), true ) ) {
+		if ( ! $attachment_id || ! in_array( $event, array( 'view', 'download' ), true ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid PDF tracking event.', 'wp-pdf-embed' ) ), 400 );
+		}
+
+		if ( ! is_string( $token ) || ! hash_equals( $this->tracking_token( $attachment_id, $event ), $token )
+			|| 'attachment' !== get_post_type( $attachment_id ) || 'application/pdf' !== get_post_mime_type( $attachment_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'PDF tracking event was not authorized.', 'wp-pdf-embed' ) ), 403 );
 		}
 
 		$meta_key = 'view' === $event ? '_wp_pdf_embed_views' : '_wp_pdf_embed_downloads';
 		$count    = absint( get_post_meta( $attachment_id, $meta_key, true ) );
 		update_post_meta( $attachment_id, $meta_key, $count + 1 );
-		wp_send_json_success( array( 'count' => $count + 1 ) );
+		wp_send_json_success();
 	}
 
 	/**

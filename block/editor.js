@@ -14,6 +14,22 @@
 	var TextControl = components.TextControl;
 	var ToggleControl = components.ToggleControl;
 
+	function previewUrl( value, page ) {
+		if ( ! value ) {
+			return '';
+		}
+		try {
+			var url = new URL( value, window.location.href );
+			if ( url.protocol !== 'https:' && url.protocol !== 'http:' ) {
+				return '';
+			}
+			url.hash = 'page=' + page;
+			return url.href;
+		} catch ( error ) {
+			return '';
+		}
+	}
+
 	function SelectPdfButton( props ) {
 		return el( MediaUploadCheck, {},
 			el( MediaUpload, {
@@ -39,6 +55,7 @@
 	blocks.registerBlockType( 'wp-pdf-embed/pdf', {
 		edit: function ( props ) {
 			var attributes = props.attributes;
+			var source = previewUrl( attributes.url, attributes.initialPage );
 			var setAttributes = props.setAttributes;
 			var blockProps = useBlockProps( { className: 'wp-pdf-embed-editor' } );
 			var inspector = el( InspectorControls, {},
@@ -123,7 +140,7 @@
 				)
 			);
 
-			if ( ! attributes.url ) {
+			if ( ! source ) {
 				return el( 'div', blockProps, inspector,
 					el( Placeholder, {
 						icon: 'pdf',
@@ -131,7 +148,7 @@
 						instructions: __( 'Choose a PDF from the Media Library.', 'wp-pdf-embed' )
 					}, el( SelectPdfButton, {
 						attachmentId: attributes.attachmentId,
-						url: attributes.url,
+						url: '',
 						setAttributes: setAttributes
 					} ) )
 				);
@@ -140,7 +157,7 @@
 			return el( 'div', blockProps, inspector,
 				el( 'div', { className: 'wp-pdf-embed-editor__preview', style: { height: Math.min( attributes.height, 700 ) + 'px' } },
 					el( 'iframe', {
-						src: attributes.url + '#page=' + attributes.initialPage,
+						src: source,
 						title: attributes.title || __( 'PDF preview', 'wp-pdf-embed' )
 					} )
 				),

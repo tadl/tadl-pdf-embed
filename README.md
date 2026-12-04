@@ -44,7 +44,10 @@ find . -name '*.php' -not -path './node_modules/*' -exec php -l {} \;
 node --check assets/js/viewer.js
 node --check assets/js/classic-editor.js
 node --check block/editor.js
+node tests/editor-preview.cjs
 ```
+
+With the candidate installed and active on a disposable WordPress site, verify tracking authorization with `php tests/tracking.php /path/to/wordpress/wp-load.php`.
 
 For an interactive viewer check, serve the repository over HTTP and open `tests/manual-viewer.html`. The harness uses Mozilla's public PDF.js sample document.
 

@@ -405,11 +405,13 @@
 
 	Viewer.prototype.track = function ( eventName ) {
 		var id = parseInt( this.container.getAttribute( 'data-attachment-id' ), 10 );
-		if ( this.container.getAttribute( 'data-track' ) !== 'true' || ! id || ! text( 'ajaxUrl', '' ) ) { return; }
+		var token = this.container.getAttribute( 'data-track-' + eventName );
+		if ( ! token || ! id || ! text( 'ajaxUrl', '' ) ) { return; }
 		var data = new FormData();
 		data.append( 'action', 'wp_pdf_embed_track' );
 		data.append( 'attachment_id', String( id ) );
 		data.append( 'event', eventName );
+		data.append( 'token', token );
 		window.fetch( text( 'ajaxUrl', '' ), { method: 'POST', body: data, credentials: 'same-origin', keepalive: true } ).catch( function () {} );
 	};
 
