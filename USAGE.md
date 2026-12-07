@@ -4,6 +4,8 @@ WP PDF Embed lets you display PDF documents directly on a WordPress page or post
 
 ## Install WP PDF Embed
 
+Install and activate WP Site Versions before installing or updating WP PDF Embed. [WP Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/wp-site-versions)
+
 Download the published ZIP from this catalog page. In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP and select **Install Now**, then **Activate Plugin**.
 
 ## Updating WP PDF Embed

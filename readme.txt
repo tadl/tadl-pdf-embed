@@ -1,9 +1,9 @@
 === WP PDF Embed ===
 Tags: pdf, embed, document, viewer, block
-Requires at least: 5.8
+Requires at least: 6.5
 Tested up to: 7.1.5
 Requires PHP: 7.4
-Stable tag: 1.0.10
+Stable tag: 1.0.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,9 +32,10 @@ Features:
 
 == Installation ==
 
-1. Copy the `wp-pdf-embed` directory to `/wp-content/plugins/`.
-2. Activate "WP PDF Embed" in the Plugins screen.
-3. Add a "PDF Embed" block, or click "Add PDF Embed" above the classic editor.
+1. Install and activate [WP Site Versions](https://wordpress.tools.tadl.org/plugins/wp-site-versions).
+2. Copy the `wp-pdf-embed` directory to `/wp-content/plugins/`.
+3. Activate "WP PDF Embed" in the Plugins screen.
+4. Add a "PDF Embed" block, or click "Add PDF Embed" above the classic editor.
 
 = Updating WP PDF Embed =
 
@@ -69,6 +70,10 @@ No. The included PDF.js library renders the file in the visitor's browser.
 Browsers require the remote server to allow your site's origin with CORS headers. Upload the PDF to the WordPress Media Library if you do not control the remote server.
 
 == Changelog ==
+
+= 1.0.11 =
+
+* Require WordPress 6.5 and WP Site Versions.
 
 = 1.0.10 =
 

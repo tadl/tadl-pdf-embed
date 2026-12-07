@@ -20,6 +20,8 @@ See the [usage guide](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed) for
 
 ## Development
 
+On a WordPress 6.5 or newer test site, install and activate WP Site Versions first. [WP Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/wp-site-versions)
+
 There is no JavaScript build step. Install this directory directly as a plugin, or create a clean release ZIP in `dist/`:
 
 ```sh
