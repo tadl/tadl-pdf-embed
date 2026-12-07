@@ -43,6 +43,7 @@ class WP_PDF_Embed_Elementor_Widget extends \Elementor\Widget_Base {
 				'description' => __( 'Link to an equivalent accessible HTML page, if available.', 'wp-pdf-embed' ),
 				'type'        => \Elementor\Controls_Manager::TEXT,
 				'input_type'  => 'url',
+				'ai'          => array( 'active' => false ),
 			)
 		);
 		$this->add_control( 'height', array( 'label' => __( 'Height', 'wp-pdf-embed' ), 'type' => \Elementor\Controls_Manager::NUMBER, 'default' => 700, 'min' => 300, 'max' => 2000 ) );
