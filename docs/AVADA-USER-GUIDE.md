@@ -47,6 +47,7 @@ The editing canvas may show a simplified or delayed preview while the PDF viewer
 
 - **PDF document** selects a PDF from the WordPress Media Library.
 - **Document title** provides an accessible name for the viewer. A concise, descriptive title is recommended.
+- **Accessible version URL** links to an equivalent accessible HTML page.
 
 The plugin is designed for PDFs stored in the Media Library. If a PDF is replaced with a newly uploaded file, edit the element and select the new attachment.
 
@@ -84,7 +85,6 @@ These are simple activity totals rather than audited analytics. Downloads made d
 
 - **Full-screen prompt threshold** shows a full-screen prompt when the viewer is narrower than the specified width. The default is `500`. Use `0` to disable the prompt.
 - **Full-screen button text** changes the wording of the mobile prompt.
-- **Disable pinch zoom inside viewer** prevents browser-level pinch zoom while the visitor interacts with the PDF. The viewer's zoom controls remain available.
 
 Use Avada's responsive preview modes to check the element at desktop, tablet, and phone widths.
 

@@ -9,6 +9,7 @@ Display PDFs from your WordPress Media Library in a self-hosted viewer powered b
 ## Read and navigate
 
 - Scroll continuously, jump to a page number, zoom in and open the viewer full screen.
+- Read extracted PDF text in a reflowed view, open the original PDF, or follow an editor-supplied link to an accessible HTML version.
 - Search selectable text and see matches highlighted. Follow links within the PDF and choose how external links open.
 - Open password-protected documents by entering the PDF password in the viewer.
 

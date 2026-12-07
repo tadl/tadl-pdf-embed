@@ -33,6 +33,9 @@
 	function SelectPdfButton( props ) {
 		return el( MediaUploadCheck, {},
 			el( MediaUpload, {
+				onClose: function () {
+					if ( props.buttonRef.current ) { props.buttonRef.current.focus(); }
+				},
 				onSelect: function ( media ) {
 					props.setAttributes( {
 						attachmentId: media.id || 0,
@@ -44,6 +47,7 @@
 				value: props.attachmentId,
 				render: function ( mediaProps ) {
 					return el( Button, {
+						ref: props.buttonRef,
 						variant: 'primary',
 						onClick: mediaProps.open
 					}, props.url ? __( 'Replace PDF', 'wp-pdf-embed' ) : __( 'Select PDF', 'wp-pdf-embed' ) );
@@ -57,13 +61,21 @@
 			var attributes = props.attributes;
 			var source = previewUrl( attributes.url, attributes.initialPage );
 			var setAttributes = props.setAttributes;
-			var blockProps = useBlockProps( { className: 'wp-pdf-embed-editor' } );
+			var selectButton = element.useRef( null );
+			var blockRoot = element.useRef( null );
+			var blockProps = useBlockProps( { className: 'wp-pdf-embed-editor', ref: blockRoot } );
 			var inspector = el( InspectorControls, {},
 				el( PanelBody, { title: __( 'PDF settings', 'wp-pdf-embed' ), initialOpen: true },
 					el( TextControl, {
 						label: __( 'Document title', 'wp-pdf-embed' ),
 						value: attributes.title,
 						onChange: function ( value ) { setAttributes( { title: value } ); }
+					} ),
+					el( TextControl, {
+						label: __( 'Accessible version URL', 'wp-pdf-embed' ),
+						help: __( 'Link to an equivalent accessible HTML page, if available.', 'wp-pdf-embed' ),
+						value: attributes.alternativeUrl,
+						onChange: function ( value ) { setAttributes( { alternativeUrl: value } ); }
 					} ),
 					el( TextControl, {
 						label: __( 'Width', 'wp-pdf-embed' ),
@@ -131,47 +143,39 @@
 						label: __( 'Full-screen button text', 'wp-pdf-embed' ),
 						value: attributes.mobileText,
 						onChange: function ( value ) { setAttributes( { mobileText: value } ); }
-					} ),
-					el( ToggleControl, {
-						label: __( 'Disable pinch zoom inside viewer', 'wp-pdf-embed' ),
-						checked: attributes.disableDeviceZoom,
-						onChange: function ( value ) { setAttributes( { disableDeviceZoom: value } ); }
 					} )
 				)
 			);
 
-			if ( ! source ) {
-				return el( 'div', blockProps, inspector,
-					el( Placeholder, {
-						icon: 'pdf',
-						label: __( 'PDF Embed', 'wp-pdf-embed' ),
-						instructions: __( 'Choose a PDF from the Media Library.', 'wp-pdf-embed' )
-					}, el( SelectPdfButton, {
-						attachmentId: attributes.attachmentId,
-						url: '',
-						setAttributes: setAttributes
-					} ) )
-				);
-			}
-
 			return el( 'div', blockProps, inspector,
-				el( 'div', { className: 'wp-pdf-embed-editor__preview', style: { height: Math.min( attributes.height, 700 ) + 'px' } },
+				! source && el( Placeholder, {
+					icon: 'pdf',
+					label: __( 'PDF Embed', 'wp-pdf-embed' ),
+					instructions: __( 'Choose a PDF from the Media Library.', 'wp-pdf-embed' )
+				} ),
+				el( 'div', { className: 'wp-pdf-embed-editor__actions' },
+					el( SelectPdfButton, {
+						attachmentId: attributes.attachmentId,
+						url: source,
+						buttonRef: selectButton,
+						setAttributes: setAttributes
+					} ),
+					source && el( Button, {
+						variant: 'tertiary',
+						isDestructive: true,
+						onClick: function () {
+							var focusTarget = selectButton.current || blockRoot.current;
+							if ( focusTarget ) { focusTarget.focus(); }
+						setAttributes( { attachmentId: 0, url: '', title: '', alternativeUrl: '' } );
+						}
+					}, __( 'Remove PDF', 'wp-pdf-embed' ) ),
+					source && el( 'a', { href: source, target: '_blank', rel: 'noopener noreferrer' }, __( 'Open PDF preview (new tab)', 'wp-pdf-embed' ) )
+				),
+				source && el( 'div', { className: 'wp-pdf-embed-editor__preview', style: { height: Math.min( attributes.height, 700 ) + 'px' } },
 					el( 'iframe', {
 						src: source,
 						title: attributes.title || __( 'PDF preview', 'wp-pdf-embed' )
 					} )
-				),
-				el( 'div', { className: 'wp-pdf-embed-editor__actions' },
-					el( SelectPdfButton, {
-						attachmentId: attributes.attachmentId,
-						url: attributes.url,
-						setAttributes: setAttributes
-					} ),
-					el( Button, {
-						variant: 'tertiary',
-						isDestructive: true,
-						onClick: function () { setAttributes( { attachmentId: 0, url: '', title: '' } ); }
-					}, __( 'Remove PDF', 'wp-pdf-embed' ) )
 				)
 			);
 		},

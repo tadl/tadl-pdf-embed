@@ -2,7 +2,8 @@
 	'use strict';
 
 	var l10n = window.wpPdfEmbedL10n || {};
-	var icons = { previous: '&#9664;', next: '&#9654;', zoomOut: '&#8722;', zoomIn: '&#43;', download: '&#8681;', open: '&#8599;', search: '&#128269;', fullscreen: '&#9974;' };
+	var icons = { previous: '&#9664;', next: '&#9654;', zoomOut: '&#8722;', zoomIn: '&#43;', download: '&#8681;', search: '&#128269;', fullscreen: '&#9974;' };
+	var viewerCount = 0;
 
 	function text( key, fallback ) { return l10n[ key ] || fallback; }
 
@@ -40,9 +41,11 @@
 
 	function Viewer( container ) {
 		this.container = container;
+		this.id = 'wp-pdf-embed-viewer-' + ( ++viewerCount );
 		this.url = container.getAttribute( 'data-url' );
 		this.pageNumber = parseInt( container.getAttribute( 'data-page' ), 10 ) || 1;
 		this.continuous = container.getAttribute( 'data-continuous' ) === 'true';
+		this.showToolbar = container.getAttribute( 'data-toolbar' ) === 'true';
 		this.scaleMultiplier = 1;
 		this.pageViews = [];
 		this.pdf = null;
@@ -54,87 +57,130 @@
 
 	Viewer.prototype.build = function () {
 		var self = this;
-		this.container.innerHTML = '';
-		if ( this.container.getAttribute( 'data-disable-zoom' ) === 'true' ) { this.container.classList.add( 'wp-pdf-embed--device-zoom-disabled' ); }
+		this.alternatives = this.container.querySelector( '.wp-pdf-embed__alternatives' );
+		if ( ! this.alternatives ) {
+			// A cached page can still contain viewer markup from an earlier version.
+			this.alternatives = document.createElement( 'div' );
+			this.alternatives.className = 'wp-pdf-embed__alternatives';
+			var original = document.createElement( 'a' );
+			original.className = 'wp-pdf-embed__open';
+			original.href = safeExternalUrl( this.url );
+			original.target = '_blank';
+			original.rel = 'noopener noreferrer';
+			original.textContent = text( 'open', 'Open original PDF (new tab)' );
+			this.alternatives.appendChild( original );
+			this.container.replaceChildren( this.alternatives );
+		}
+		this.readText = document.createElement( 'button' );
+		this.readText.type = 'button';
+		this.readText.className = 'wp-pdf-embed__text-toggle';
+		this.readText.textContent = text( 'readText', 'Read PDF text' );
+		this.readText.setAttribute( 'aria-expanded', 'false' );
+		this.readText.setAttribute( 'aria-controls', this.id + '-text' );
+		this.readText.hidden = true;
+		this.alternatives.appendChild( this.readText );
 
 		this.toolbar = document.createElement( 'div' );
 		this.toolbar.className = 'wp-pdf-embed__toolbar';
-		this.toolbar.setAttribute( 'role', 'toolbar' );
-		this.toolbar.setAttribute( 'aria-label', text( 'page', 'Page' ) + ' controls' );
+		this.toolbar.setAttribute( 'role', 'group' );
+		this.toolbar.setAttribute( 'aria-label', text( 'pageControls', 'PDF controls' ) );
+		this.toolbar.hidden = true;
 		this.previousButton = makeButton( 'wp-pdf-embed__previous', text( 'previousPage', 'Previous page' ), icons.previous );
 		this.nextButton = makeButton( 'wp-pdf-embed__next', text( 'nextPage', 'Next page' ), icons.next );
 		this.zoomOutButton = makeButton( 'wp-pdf-embed__zoom-out', text( 'zoomOut', 'Zoom out' ), icons.zoomOut );
 		this.zoomInButton = makeButton( 'wp-pdf-embed__zoom-in', text( 'zoomIn', 'Zoom in' ), icons.zoomIn );
 		this.searchButton = makeButton( 'wp-pdf-embed__search-toggle', text( 'search', 'Search document' ), icons.search );
+		this.searchButton.setAttribute( 'aria-expanded', 'false' );
+		this.searchButton.setAttribute( 'aria-controls', this.id + '-search' );
 		this.fullscreenButton = makeButton( 'wp-pdf-embed__fullscreen', text( 'fullscreen', 'Full screen' ), icons.fullscreen );
+		this.fullscreenButton.hidden = true;
 		this.pageInput = document.createElement( 'input' );
 		this.pageInput.className = 'wp-pdf-embed__page-input';
 		this.pageInput.type = 'number';
 		this.pageInput.min = '1';
 		this.pageInput.value = String( this.pageNumber );
 		this.pageInput.setAttribute( 'aria-label', text( 'page', 'Page' ) );
+		this.pageInput.setAttribute( 'aria-describedby', this.id + '-page-count' );
 		this.pageCount = document.createElement( 'span' );
+		this.pageCount.id = this.id + '-page-count';
 		this.pageCount.className = 'wp-pdf-embed__page-count';
 		this.pageCount.textContent = text( 'of', 'of' ) + ' –';
+		this.pageError = document.createElement( 'span' );
+		this.pageError.className = 'wp-pdf-embed__page-error';
+		this.pageError.id = this.id + '-page-error';
+		this.pageError.setAttribute( 'role', 'status' );
 
 		[ this.previousButton, this.pageInput, this.pageCount, this.nextButton, this.zoomOutButton, this.zoomInButton ].forEach( function ( control ) { self.toolbar.appendChild( control ); } );
 		if ( this.container.getAttribute( 'data-search' ) === 'true' ) { this.toolbar.appendChild( this.searchButton ); }
-		var spacer = document.createElement( 'span' );
-		spacer.className = 'wp-pdf-embed__spacer';
-		this.toolbar.appendChild( spacer );
-		this.toolbar.appendChild( this.fullscreenButton );
 		if ( this.container.getAttribute( 'data-download' ) === 'true' ) {
 			this.downloadLink = makeLink( 'wp-pdf-embed__download', text( 'download', 'Download PDF' ), icons.download, this.url, true );
 			this.toolbar.appendChild( this.downloadLink );
 		}
-		this.toolbar.appendChild( makeLink( 'wp-pdf-embed__open', text( 'open', 'Open PDF in a new tab' ), icons.open, this.url, false ) );
-		if ( this.container.getAttribute( 'data-toolbar' ) !== 'true' ) { this.toolbar.hidden = true; }
+		this.toolbar.appendChild( this.pageError );
+		this.alternatives.appendChild( this.fullscreenButton );
 
 		this.searchBar = document.createElement( 'form' );
+		this.searchBar.id = this.id + '-search';
 		this.searchBar.className = 'wp-pdf-embed__search';
 		this.searchBar.hidden = true;
 		this.searchInput = document.createElement( 'input' );
 		this.searchInput.type = 'search';
 		this.searchInput.className = 'wp-pdf-embed__search-input';
 		this.searchInput.placeholder = text( 'searchPlaceholder', 'Search in PDF…' );
-		this.searchInput.setAttribute( 'aria-label', text( 'search', 'Search document' ) );
+		this.searchInput.setAttribute( 'aria-label', this.searchInput.placeholder );
 		this.searchPrevious = makeButton( 'wp-pdf-embed__search-previous', text( 'previousMatch', 'Previous match' ), icons.previous );
 		this.searchNext = makeButton( 'wp-pdf-embed__search-next', text( 'nextMatch', 'Next match' ), icons.next );
 		this.searchStatus = document.createElement( 'span' );
 		this.searchStatus.className = 'wp-pdf-embed__search-status';
-		this.searchStatus.setAttribute( 'aria-live', 'polite' );
+		this.searchStatus.setAttribute( 'role', 'status' );
 		[ this.searchInput, this.searchPrevious, this.searchNext, this.searchStatus ].forEach( function ( control ) { self.searchBar.appendChild( control ); } );
 
 		this.viewport = document.createElement( 'div' );
 		this.viewport.className = 'wp-pdf-embed__viewport';
+		this.viewport.setAttribute( 'role', 'group' );
+		this.viewport.setAttribute( 'aria-label', text( 'pdfPages', 'PDF pages' ) );
+		this.viewport.hidden = true;
 		this.pages = document.createElement( 'div' );
 		this.pages.className = 'wp-pdf-embed__pages';
+		this.textPanel = document.createElement( 'div' );
+		this.textPanel.id = this.id + '-text';
+		this.textPanel.className = 'wp-pdf-embed__text';
+		this.textPanel.hidden = true;
+		this.liveStatus = document.createElement( 'div' );
+		this.liveStatus.className = 'wp-pdf-embed__live-status';
+		this.liveStatus.setAttribute( 'role', 'status' );
 		this.status = document.createElement( 'div' );
 		this.status.className = 'wp-pdf-embed__status';
 		this.status.setAttribute( 'role', 'status' );
-		this.status.textContent = text( 'loading', 'Loading PDF…' );
 		this.mobilePrompt = document.createElement( 'button' );
 		this.mobilePrompt.type = 'button';
 		this.mobilePrompt.className = 'wp-pdf-embed__mobile-prompt';
 		this.mobilePrompt.textContent = this.container.getAttribute( 'data-mobile-text' ) || 'View PDF full screen';
 		this.mobilePrompt.hidden = true;
-		[ this.pages, this.status, this.mobilePrompt ].forEach( function ( control ) { self.viewport.appendChild( control ); } );
-		this.container.appendChild( this.toolbar );
-		this.container.appendChild( this.searchBar );
-		this.container.appendChild( this.viewport );
+		this.alternatives.appendChild( this.mobilePrompt );
+		this.viewport.append( this.pages, this.textPanel );
+		this.container.append( this.status, this.liveStatus, this.toolbar, this.searchBar, this.viewport );
+		this.container.classList.add( 'wp-pdf-embed--enhanced' );
 
-		this.previousButton.addEventListener( 'click', function () { self.goTo( self.pageNumber - 1 ); } );
-		this.nextButton.addEventListener( 'click', function () { self.goTo( self.pageNumber + 1 ); } );
+		this.previousButton.addEventListener( 'click', function () { self.changePage( self.pageNumber - 1 ); } );
+		this.nextButton.addEventListener( 'click', function () { self.changePage( self.pageNumber + 1 ); } );
 		this.zoomOutButton.addEventListener( 'click', function () { self.zoom( -0.15 ); } );
 		this.zoomInButton.addEventListener( 'click', function () { self.zoom( 0.15 ); } );
-		this.pageInput.addEventListener( 'change', function () { self.goTo( parseInt( self.pageInput.value, 10 ) ); } );
+		this.pageInput.addEventListener( 'change', function () { self.submitPageNumber(); } );
+		this.pageInput.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'Enter' ) { event.preventDefault(); self.submitPageNumber(); }
+		} );
 		this.searchButton.addEventListener( 'click', function () { self.toggleSearch(); } );
+		this.searchBar.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'Escape' ) { event.preventDefault(); self.toggleSearch(); }
+		} );
 		this.searchBar.addEventListener( 'submit', function ( event ) { event.preventDefault(); self.findNext( 1 ); } );
 		this.searchInput.addEventListener( 'input', function () { window.clearTimeout( self.searchTimer ); self.searchTimer = window.setTimeout( function () { self.performSearch(); }, 250 ); } );
 		this.searchPrevious.addEventListener( 'click', function () { self.findNext( -1 ); } );
 		this.searchNext.addEventListener( 'click', function () { self.findNext( 1 ); } );
-		this.fullscreenButton.addEventListener( 'click', function () { self.toggleFullscreen(); } );
-		this.mobilePrompt.addEventListener( 'click', function () { self.toggleFullscreen(); } );
+		this.readText.addEventListener( 'click', function () { self.toggleText(); } );
+		this.fullscreenButton.addEventListener( 'click', function () { self.toggleFullscreen( self.fullscreenButton ); } );
+		this.mobilePrompt.addEventListener( 'click', function () { self.toggleFullscreen( self.mobilePrompt ); } );
 		if ( this.downloadLink ) { this.downloadLink.addEventListener( 'click', function () { self.track( 'download' ); } ); }
 		this.viewport.addEventListener( 'scroll', function () { self.handleScroll(); }, { passive: true } );
 		document.addEventListener( 'fullscreenchange', function () { self.fullscreenChanged(); } );
@@ -146,6 +192,7 @@
 
 	Viewer.prototype.load = async function () {
 		var self = this;
+		this.status.textContent = text( 'loading', 'Loading PDF…' );
 		try {
 			var base = l10n.pdfjsBaseUrl;
 			this.pdfjs = await import( base + 'pdf.min.mjs' );
@@ -165,7 +212,18 @@
 			this.pageNumber = Math.min( this.pageNumber, this.pdf.numPages );
 			this.pageInput.max = String( this.pdf.numPages );
 			this.pageCount.textContent = text( 'of', 'of' ) + ' ' + this.pdf.numPages;
-			this.createPageViews();
+			await this.createPageViews();
+			this.ready = true;
+			this.status.hidden = true;
+			this.readText.hidden = false;
+			this.toolbar.hidden = ! this.showToolbar;
+			this.viewport.hidden = false;
+			this.viewport.tabIndex = 0;
+			this.pageViews.forEach( function ( view ) { self.sizePage( view ); } );
+			if ( ! this.continuous ) { this.showSinglePage( this.pageNumber ); }
+			this.setupPageObserver();
+			this.goTo( this.pageNumber, true );
+			this.updateMobilePrompt();
 			this.updateControls();
 			this.track( 'view' );
 		} catch ( error ) {
@@ -179,11 +237,16 @@
 		for ( var number = 1; number <= this.pdf.numPages; number++ ) {
 			var element = document.createElement( 'div' );
 			element.className = 'wp-pdf-embed__page';
+			element.tabIndex = -1;
+			element.setAttribute( 'role', 'group' );
+			element.setAttribute( 'aria-label', this.pageLabel( number ) );
 			element.setAttribute( 'data-page-number', String( number ) );
 			var canvas = document.createElement( 'canvas' );
 			canvas.className = 'wp-pdf-embed__canvas';
+			canvas.setAttribute( 'aria-hidden', 'true' );
 			var highlights = document.createElement( 'div' );
 			highlights.className = 'wp-pdf-embed__highlights';
+			highlights.setAttribute( 'aria-hidden', 'true' );
 			var annotations = document.createElement( 'div' );
 			annotations.className = 'wp-pdf-embed__annotations';
 			[ canvas, highlights, annotations ].forEach( function ( control ) { element.appendChild( control ); } );
@@ -191,15 +254,9 @@
 			this.pageViews.push( { number: number, element: element, canvas: canvas, highlights: highlights, annotations: annotations, page: null, baseViewport: null, viewport: null, renderTask: null, renderedScale: 0, textContent: null } );
 		}
 		this.pageViews.forEach( function ( view ) {
-			preparations.push( self.pdf.getPage( view.number ).then( function ( page ) { view.page = page; view.baseViewport = page.getViewport( { scale: 1 } ); self.sizePage( view ); } ) );
+			preparations.push( self.pdf.getPage( view.number ).then( function ( page ) { view.page = page; view.baseViewport = page.getViewport( { scale: 1 } ); } ) );
 		} );
-		Promise.all( preparations ).then( function () {
-			self.status.hidden = true;
-			if ( ! self.continuous ) { self.showSinglePage( self.pageNumber ); }
-			self.setupPageObserver();
-			self.goTo( self.pageNumber, true );
-			self.updateMobilePrompt();
-		} ).catch( function () { self.showError( text( 'loadError', 'The PDF could not be loaded.' ) ); } );
+		return Promise.all( preparations );
 	};
 
 	Viewer.prototype.sizePage = function ( view ) {
@@ -222,44 +279,67 @@
 
 	Viewer.prototype.renderPage = function ( view ) {
 		var self = this;
-		if ( ! view || ! view.page || view.renderedScale === view.viewport.scale ) { return; }
+		if ( ! view || ! view.viewport || view.renderedScale === view.viewport.scale || view.renderingScale === view.viewport.scale ) { return; }
 		if ( view.renderTask ) { view.renderTask.cancel(); }
+		var viewport = view.viewport;
+		view.renderingScale = viewport.scale;
 		var outputScale = Math.min( window.devicePixelRatio || 1, 2 );
 		view.canvas.width = Math.floor( view.viewport.width * outputScale );
 		view.canvas.height = Math.floor( view.viewport.height * outputScale );
 		view.canvas.style.width = Math.floor( view.viewport.width ) + 'px';
 		view.canvas.style.height = Math.floor( view.viewport.height ) + 'px';
-		view.renderTask = view.page.render( { canvas: view.canvas, viewport: view.viewport, transform: outputScale !== 1 ? [ outputScale, 0, 0, outputScale, 0, 0 ] : null } );
-		view.renderTask.promise.then( function () { view.renderedScale = view.viewport.scale; self.renderAnnotations( view ); self.drawHighlights( view ); } ).catch( function ( error ) {
+		var task = view.page.render( { canvas: view.canvas, viewport: viewport, transform: outputScale !== 1 ? [ outputScale, 0, 0, outputScale, 0, 0 ] : null } );
+		view.renderTask = task;
+		task.promise.then( function () {
+			if ( task !== view.renderTask ) { return; }
+			view.renderedScale = viewport.scale;
+			self.renderAnnotations( view );
+			self.drawHighlights( view );
+		} ).catch( function ( error ) {
 			if ( ! error || error.name !== 'RenderingCancelledException' ) { self.showError( text( 'loadError', 'The PDF could not be loaded.' ) ); }
+		} ).finally( function () {
+			if ( task === view.renderTask ) { view.renderingScale = 0; }
 		} );
 	};
 
 	Viewer.prototype.renderAnnotations = function ( view ) {
 		var self = this;
-		view.annotations.innerHTML = '';
-		view.page.getAnnotations( { intent: 'display' } ).then( function ( annotations ) {
-			annotations.forEach( function ( annotation ) {
-				if ( ! annotation.rect || ( ! annotation.url && ! annotation.dest ) ) { return; }
-				var rectangle = view.viewport.convertToViewportRectangle( annotation.rect );
-				var anchor = document.createElement( 'a' );
-				anchor.className = 'wp-pdf-embed__annotation-link';
-				anchor.style.left = Math.min( rectangle[ 0 ], rectangle[ 2 ] ) + 'px';
-				anchor.style.top = Math.min( rectangle[ 1 ], rectangle[ 3 ] ) + 'px';
-				anchor.style.width = Math.abs( rectangle[ 0 ] - rectangle[ 2 ] ) + 'px';
-				anchor.style.height = Math.abs( rectangle[ 1 ] - rectangle[ 3 ] ) + 'px';
-				anchor.setAttribute( 'aria-label', annotation.title || annotation.url || text( 'page', 'Page' ) );
-				if ( annotation.url ) {
-					var safeUrl = safeExternalUrl( annotation.url );
-					if ( ! safeUrl ) { return; }
-					anchor.href = safeUrl;
-					if ( self.container.getAttribute( 'data-new-window' ) === 'true' ) { anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; }
-				} else {
-					anchor.href = '#';
-					anchor.addEventListener( 'click', function ( event ) { event.preventDefault(); self.goToDestination( annotation.dest ); } );
-				}
-				view.annotations.appendChild( anchor );
+		if ( ! view.annotationLinks ) {
+			view.annotationLinks = view.page.getAnnotations( { intent: 'display' } ).then( function ( annotations ) {
+				return annotations.flatMap( function ( annotation ) {
+					if ( ! annotation.rect || ( ! annotation.url && ! annotation.dest ) ) { return []; }
+					var anchor = document.createElement( 'a' );
+					anchor.className = 'wp-pdf-embed__annotation-link';
+					var label = ( annotation.contentsObj && annotation.contentsObj.str ) || annotation.title || annotation.url || text( 'internalLink', 'Go to another PDF page' );
+					if ( annotation.url ) {
+						var safeUrl = safeExternalUrl( annotation.url );
+						if ( ! safeUrl ) { return []; }
+						anchor.href = safeUrl;
+						if ( self.container.getAttribute( 'data-new-window' ) === 'true' ) {
+							anchor.target = '_blank';
+							anchor.rel = 'noopener noreferrer';
+							label = text( 'newTabLink', '%s (opens in a new tab)' ).replace( '%s', function () { return label; } );
+						}
+					} else {
+						anchor.href = '#';
+						anchor.addEventListener( 'click', function ( event ) { event.preventDefault(); self.goToDestination( annotation.dest ); } );
+					}
+					anchor.setAttribute( 'aria-label', label );
+					view.annotations.appendChild( anchor );
+					return [ { anchor: anchor, rect: annotation.rect } ];
+				} );
 			} );
+		}
+		view.annotationLinks.then( function ( links ) {
+			links.forEach( function ( link ) {
+				var rectangle = view.viewport.convertToViewportRectangle( link.rect );
+				link.anchor.style.left = Math.min( rectangle[ 0 ], rectangle[ 2 ] ) + 'px';
+				link.anchor.style.top = Math.min( rectangle[ 1 ], rectangle[ 3 ] ) + 'px';
+				link.anchor.style.width = Math.abs( rectangle[ 0 ] - rectangle[ 2 ] ) + 'px';
+				link.anchor.style.height = Math.abs( rectangle[ 1 ] - rectangle[ 3 ] ) + 'px';
+			} );
+		} ).catch( function () {
+			self.showError( text( 'annotationError', 'Some links could not be loaded. Try opening the original PDF.' ) );
 		} );
 	};
 
@@ -269,28 +349,60 @@
 		destinationPromise.then( function ( explicitDestination ) {
 			if ( ! explicitDestination || explicitDestination[ 0 ] === undefined ) { return; }
 			var reference = explicitDestination[ 0 ];
-			if ( typeof reference === 'number' ) { self.goTo( reference + 1 ); }
-			else { self.pdf.getPageIndex( reference ).then( function ( index ) { self.goTo( index + 1 ); } ); }
+			return typeof reference === 'number' ? reference : self.pdf.getPageIndex( reference );
+		} ).then( function ( index ) {
+			if ( self.goTo( index + 1, true ) ) {
+				self.pageViews[ index ].element.focus( { preventScroll: true } );
+			}
+		} ).catch( function () {
+			self.liveStatus.textContent = text( 'destinationError', 'The linked PDF page could not be opened.' );
 		} );
 	};
 
 	Viewer.prototype.showSinglePage = function ( pageNumber ) { this.pageViews.forEach( function ( view ) { view.element.hidden = view.number !== pageNumber; } ); };
 
 	Viewer.prototype.goTo = function ( pageNumber, immediate ) {
-		if ( ! this.pdf || ! pageNumber || pageNumber < 1 || pageNumber > this.pdf.numPages ) { this.pageInput.value = String( this.pageNumber ); return; }
+		if ( ! this.isValidPage( pageNumber ) ) { return false; }
 		this.pageNumber = pageNumber;
 		this.pageInput.value = String( pageNumber );
+		this.pageInput.removeAttribute( 'aria-invalid' );
+		this.pageInput.setAttribute( 'aria-describedby', this.pageCount.id );
+		this.pageError.textContent = '';
 		this.updateControls();
 		var view = this.pageViews[ pageNumber - 1 ];
-		if ( ! view ) { return; }
 		if ( ! this.continuous ) { this.showSinglePage( pageNumber ); }
 		this.renderPage( view );
-		this.viewport.scrollTo( { top: view.element.offsetTop - this.pages.offsetTop, behavior: immediate ? 'auto' : 'smooth' } );
+		var reduceMotion = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+		this.viewport.scrollTo( { top: view.element.offsetTop - this.pages.offsetTop, behavior: immediate || reduceMotion ? 'instant' : 'smooth' } );
+		return true;
+	};
+
+	Viewer.prototype.pageLabel = function ( number ) {
+		return text( 'pagePosition', 'Page %1$s of %2$s' ).replace( '%1$s', number ).replace( '%2$s', this.pdf.numPages );
+	};
+
+	Viewer.prototype.changePage = function ( number ) {
+		if ( this.goTo( number ) ) { this.liveStatus.textContent = this.pageLabel( number ); }
+	};
+
+	Viewer.prototype.isValidPage = function ( number ) {
+		return this.ready && Number.isInteger( number ) && number >= 1 && number <= this.pdf.numPages;
+	};
+
+	Viewer.prototype.submitPageNumber = function () {
+		var number = this.pageInput.valueAsNumber;
+		if ( this.isValidPage( number ) ) {
+			this.changePage( number );
+			return;
+		}
+		this.pageInput.setAttribute( 'aria-invalid', 'true' );
+		this.pageInput.setAttribute( 'aria-describedby', this.pageCount.id + ' ' + this.pageError.id );
+		this.pageError.textContent = text( 'pageError', 'Enter a page number from 1 to %s.' ).replace( '%s', this.pdf.numPages );
 	};
 
 	Viewer.prototype.handleScroll = function () {
 		var self = this;
-		if ( ! this.continuous || this.scrollFrame ) { return; }
+		if ( ! this.continuous || ! this.textPanel.hidden || this.scrollFrame ) { return; }
 		this.scrollFrame = window.requestAnimationFrame( function () {
 			self.scrollFrame = null;
 			var viewportTop = self.viewport.getBoundingClientRect().top;
@@ -300,7 +412,13 @@
 				var currentDistance = Math.abs( view.element.getBoundingClientRect().top - viewportTop - 8 );
 				if ( currentDistance < distance ) { distance = currentDistance; closest = view.number; }
 			} );
-			if ( closest !== self.pageNumber ) { self.pageNumber = closest; self.pageInput.value = String( closest ); self.updateControls(); }
+			if ( closest !== self.pageNumber ) {
+				self.pageNumber = closest;
+				if ( ! self.pageInput.hasAttribute( 'aria-invalid' ) && document.activeElement !== self.pageInput ) {
+					self.pageInput.value = String( closest );
+				}
+				self.updateControls();
+			}
 			if ( ! window.IntersectionObserver ) { self.renderVisiblePages(); }
 		} );
 	};
@@ -312,41 +430,123 @@
 	};
 
 	Viewer.prototype.zoom = function ( delta ) {
-		this.scaleMultiplier = Math.max( 0.4, Math.min( 3, Math.round( ( this.scaleMultiplier + delta ) * 100 ) / 100 ) );
-		this.zoomOutButton.disabled = this.scaleMultiplier <= 0.4;
-		this.zoomInButton.disabled = this.scaleMultiplier >= 3;
+		var multiplier = Math.max( 0.4, Math.min( 3, Math.round( ( this.scaleMultiplier + delta ) * 100 ) / 100 ) );
+		if ( multiplier === this.scaleMultiplier ) { return; }
+		this.scaleMultiplier = multiplier;
+		this.zoomOutButton.setAttribute( 'aria-disabled', String( multiplier <= 0.4 ) );
+		this.zoomInButton.setAttribute( 'aria-disabled', String( multiplier >= 3 ) );
+		this.liveStatus.textContent = text( 'zoomLevel', 'Zoom %s%%' ).replace( '%s', Math.round( multiplier * 100 ) ).replace( '%%', '%' );
 		this.resize();
 	};
 
 	Viewer.prototype.resize = function () {
 		var self = this;
-		if ( ! this.pdf || ! this.pageViews.length ) { return; }
-		this.pageViews.forEach( function ( view ) { self.sizePage( view ); view.renderedScale = 0; } );
-		if ( this.continuous ) { this.renderVisiblePages(); } else { this.renderPage( this.pageViews[ this.pageNumber - 1 ] ); }
+		if ( ! this.ready ) { return; }
+		if ( this.textPanel.hidden ) {
+			this.pageViews.forEach( function ( view ) { self.sizePage( view ); } );
+			if ( this.continuous ) { this.renderVisiblePages(); } else { this.renderPage( this.pageViews[ this.pageNumber - 1 ] ); }
+		}
 		this.updateMobilePrompt();
 	};
 
-	Viewer.prototype.toggleSearch = function () { this.searchBar.hidden = ! this.searchBar.hidden; this.searchButton.setAttribute( 'aria-pressed', this.searchBar.hidden ? 'false' : 'true' ); if ( ! this.searchBar.hidden ) { this.searchInput.focus(); } };
+	Viewer.prototype.toggleSearch = function () {
+		this.searchBar.hidden = ! this.searchBar.hidden;
+		this.searchButton.setAttribute( 'aria-expanded', String( ! this.searchBar.hidden ) );
+		( this.searchBar.hidden ? this.searchButton : this.searchInput ).focus();
+	};
+
+	Viewer.prototype.getPageText = function ( view ) {
+		if ( ! view.textPromise ) {
+			view.textPromise = view.page.getTextContent().then( function ( content ) {
+				view.textContent = content;
+				return content;
+			} ).catch( function ( error ) {
+				view.textPromise = null;
+				throw error;
+			} );
+		}
+		return view.textPromise;
+	};
+
+	Viewer.prototype.toggleText = function () {
+		var reading = this.textPanel.hidden;
+		if ( reading ) { this.documentScroll = [ this.viewport.scrollLeft, this.viewport.scrollTop ]; }
+		this.textPanel.hidden = ! reading;
+		this.pages.hidden = reading;
+		this.toolbar.hidden = reading || ! this.showToolbar;
+		this.searchBar.hidden = reading || this.searchButton.getAttribute( 'aria-expanded' ) !== 'true';
+		this.readText.setAttribute( 'aria-expanded', String( reading ) );
+		this.viewport.setAttribute( 'aria-label', reading ? text( 'pdfText', 'PDF text' ) : text( 'pdfPages', 'PDF pages' ) );
+		this.viewport.scrollTo( reading ? 0 : this.documentScroll[ 0 ], reading ? 0 : this.documentScroll[ 1 ] );
+		this.resize();
+		if ( reading ) { this.loadText(); }
+	};
+
+	Viewer.prototype.loadText = async function () {
+		if ( this.textLoaded || this.textLoading ) { return; }
+		this.textLoading = true;
+		var loading = text( 'loadingText', 'Loading document text…' );
+		this.liveStatus.textContent = loading;
+		this.textPanel.textContent = loading;
+		try {
+			var fragments = document.createDocumentFragment();
+			var help = document.createElement( 'p' );
+			help.textContent = text( 'textHelp', 'Text extracted from the PDF. For images, links, and document structure, use the accessible version if provided or open the original PDF.' );
+			fragments.appendChild( help );
+			for ( var view of this.pageViews ) {
+				var content = await this.getPageText( view );
+				var section = document.createElement( 'div' );
+				section.className = 'wp-pdf-embed__text-page';
+				section.setAttribute( 'role', 'group' );
+				section.setAttribute( 'aria-label', this.pageLabel( view.number ) );
+				var label = document.createElement( 'div' );
+				label.className = 'wp-pdf-embed__text-page-label';
+				label.setAttribute( 'aria-hidden', 'true' );
+				label.textContent = this.pageLabel( view.number );
+				var paragraph = document.createElement( 'p' );
+				paragraph.dir = 'auto';
+				paragraph.textContent = content.items.map( function ( item ) {
+					return ( item.str || '' ) + ( item.hasEOL ? '\n' : '' );
+				} ).join( '' ).trim() || text( 'noText', 'No extractable text was found on this page.' );
+				section.append( label, paragraph );
+				fragments.appendChild( section );
+			}
+			this.textPanel.replaceChildren( fragments );
+			this.textLoaded = true;
+			if ( ! this.textPanel.hidden ) { this.liveStatus.textContent = text( 'textReady', 'Document text is ready.' ); }
+		} catch ( error ) {
+			this.textPanel.textContent = text( 'textError', 'The document text could not be loaded. Try opening the original PDF.' );
+			if ( ! this.textPanel.hidden ) { this.liveStatus.textContent = this.textPanel.textContent; }
+		} finally {
+			this.textLoading = false;
+		}
+	};
 
 	Viewer.prototype.performSearch = function () {
 		var self = this;
 		var query = this.searchInput.value.trim().toLocaleLowerCase();
+		var request = this.searchRequest = ( this.searchRequest || 0 ) + 1;
 		this.searchMatches = [];
 		this.searchIndex = -1;
-		if ( ! query || ! this.pdf ) { this.searchStatus.textContent = ''; this.clearHighlights(); return; }
-		this.searchStatus.textContent = text( 'loading', 'Loading…' );
+		this.clearHighlights();
+		if ( ! query || ! this.ready ) { this.searchStatus.textContent = ''; return; }
+		this.searchStatus.textContent = text( 'loadingText', 'Loading document text…' );
 		Promise.all( this.pageViews.map( function ( view ) {
-			var promise = view.textContent ? Promise.resolve( view.textContent ) : view.page.getTextContent().then( function ( content ) { view.textContent = content; return content; } );
-			return promise.then( function ( content ) {
+			return self.getPageText( view ).then( function ( content ) {
+				var matches = [];
 				content.items.forEach( function ( item, itemIndex ) {
-					var haystack = item.str.toLocaleLowerCase();
+					var haystack = ( item.str || '' ).toLocaleLowerCase();
 					var offset = haystack.indexOf( query );
-					while ( offset !== -1 ) { self.searchMatches.push( { page: view.number, itemIndex: itemIndex, offset: offset, length: query.length } ); offset = haystack.indexOf( query, offset + Math.max( 1, query.length ) ); }
+					while ( offset !== -1 ) { matches.push( { page: view.number, itemIndex: itemIndex, offset: offset, length: query.length } ); offset = haystack.indexOf( query, offset + query.length ); }
 				} );
+				return matches;
 			} );
-		} ) ).then( function () {
-			self.pageViews.forEach( function ( view ) { self.drawHighlights( view ); } );
+		} ) ).then( function ( results ) {
+			if ( request !== self.searchRequest || query !== self.searchInput.value.trim().toLocaleLowerCase() ) { return; }
+			self.searchMatches = results.flat();
 			if ( self.searchMatches.length ) { self.searchIndex = 0; self.goToSearchMatch(); } else { self.searchStatus.textContent = text( 'noMatches', 'No matches found' ); }
+		} ).catch( function () {
+			if ( request === self.searchRequest ) { self.searchStatus.textContent = text( 'searchError', 'The document text could not be searched.' ); }
 		} );
 	};
 
@@ -354,9 +554,9 @@
 
 	Viewer.prototype.goToSearchMatch = function () {
 		var match = this.searchMatches[ this.searchIndex ];
-		var label = this.searchMatches.length === 1 ? text( 'match', 'match' ) : text( 'matches', 'matches' );
-		this.searchStatus.textContent = ( this.searchIndex + 1 ) + ' / ' + this.searchMatches.length + ' ' + label;
-		this.goTo( match.page );
+		this.searchStatus.textContent = text( 'searchPosition', 'Match %1$s of %2$s on page %3$s' )
+			.replace( '%1$s', this.searchIndex + 1 ).replace( '%2$s', this.searchMatches.length ).replace( '%3$s', match.page );
+		this.goTo( match.page, true );
 		var self = this;
 		window.setTimeout( function () {
 			self.pageViews.forEach( function ( view ) { self.drawHighlights( view ); } );
@@ -389,19 +589,51 @@
 		} );
 	};
 
-	Viewer.prototype.toggleFullscreen = function () { if ( document.fullscreenElement === this.container ) { document.exitFullscreen(); } else if ( this.container.requestFullscreen ) { this.container.requestFullscreen(); } else { window.open( this.url, '_blank', 'noopener' ); } };
+	Viewer.prototype.toggleFullscreen = async function ( trigger ) {
+		try {
+			if ( document.fullscreenElement === this.container ) {
+				await document.exitFullscreen();
+			} else if ( this.container.requestFullscreen && document.fullscreenEnabled ) {
+				this.fullscreenTrigger = trigger;
+				await this.container.requestFullscreen();
+			} else {
+				window.open( this.url, '_blank', 'noopener' );
+			}
+		} catch ( error ) {
+			this.showError( text( 'fullscreenError', 'Full screen is unavailable. Try opening the original PDF.' ) );
+		}
+	};
 
 	Viewer.prototype.fullscreenChanged = function () {
 		var active = document.fullscreenElement === this.container;
+		if ( active === this.container.classList.contains( 'is-fullscreen' ) ) { return; }
 		var label = active ? text( 'exitFullscreen', 'Exit full screen' ) : text( 'fullscreen', 'Full screen' );
 		this.fullscreenButton.setAttribute( 'aria-label', label );
 		this.fullscreenButton.setAttribute( 'title', label );
 		this.container.classList.toggle( 'is-fullscreen', active );
-		this.mobilePrompt.hidden = true;
 		this.resize();
+		if ( active ) {
+			this.fullscreenButton.focus();
+		} else if ( this.fullscreenTrigger && ! this.fullscreenTrigger.hidden ) {
+			this.fullscreenTrigger.focus();
+		} else {
+			this.readText.focus();
+		}
 	};
 
-	Viewer.prototype.updateMobilePrompt = function () { var threshold = parseInt( this.container.getAttribute( 'data-mobile-width' ), 10 ) || 0; this.mobilePrompt.hidden = ! threshold || this.container.clientWidth >= threshold || document.fullscreenElement === this.container; };
+	Viewer.prototype.updateMobilePrompt = function () {
+		var threshold = parseInt( this.container.getAttribute( 'data-mobile-width' ), 10 ) || 0;
+		var fullscreen = document.fullscreenElement === this.container;
+		var showPrompt = this.textPanel.hidden && ! fullscreen && threshold > this.container.clientWidth;
+		var focused = document.activeElement;
+		this.mobilePrompt.hidden = ! showPrompt;
+		this.fullscreenButton.hidden = ! fullscreen && ( ! this.showToolbar || showPrompt );
+		if ( focused === this.mobilePrompt && this.mobilePrompt.hidden ) {
+			( this.fullscreenButton.hidden ? this.readText : this.fullscreenButton ).focus();
+		} else if ( focused === this.fullscreenButton && this.fullscreenButton.hidden ) {
+			( showPrompt ? this.mobilePrompt : this.readText ).focus();
+		}
+	};
 
 	Viewer.prototype.track = function ( eventName ) {
 		var id = parseInt( this.container.getAttribute( 'data-attachment-id' ), 10 );
@@ -415,7 +647,10 @@
 		window.fetch( text( 'ajaxUrl', '' ), { method: 'POST', body: data, credentials: 'same-origin', keepalive: true } ).catch( function () {} );
 	};
 
-	Viewer.prototype.updateControls = function () { this.previousButton.disabled = this.pageNumber <= 1; this.nextButton.disabled = ! this.pdf || this.pageNumber >= this.pdf.numPages; };
+	Viewer.prototype.updateControls = function () {
+		this.previousButton.setAttribute( 'aria-disabled', String( this.pageNumber <= 1 ) );
+		this.nextButton.setAttribute( 'aria-disabled', String( this.pageNumber >= this.pdf.numPages ) );
+	};
 	Viewer.prototype.showError = function ( message ) { this.status.hidden = false; this.status.classList.add( 'wp-pdf-embed__status--error' ); this.status.textContent = message; };
 
 	function initialize() {

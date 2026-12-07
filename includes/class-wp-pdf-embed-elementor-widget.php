@@ -36,6 +36,15 @@ class WP_PDF_Embed_Elementor_Widget extends \Elementor\Widget_Base {
 				'media_types' => array( 'application/pdf' ),
 			)
 		);
+		$this->add_control(
+			'alternative',
+			array(
+				'label'       => __( 'Accessible version URL', 'wp-pdf-embed' ),
+				'description' => __( 'Link to an equivalent accessible HTML page, if available.', 'wp-pdf-embed' ),
+				'type'        => \Elementor\Controls_Manager::TEXT,
+				'input_type'  => 'url',
+			)
+		);
 		$this->add_control( 'height', array( 'label' => __( 'Height', 'wp-pdf-embed' ), 'type' => \Elementor\Controls_Manager::NUMBER, 'default' => 700, 'min' => 300, 'max' => 2000 ) );
 		$this->add_control( 'page', array( 'label' => __( 'Initial page', 'wp-pdf-embed' ), 'type' => \Elementor\Controls_Manager::NUMBER, 'default' => 1, 'min' => 1 ) );
 		$this->add_control( 'continuous', array( 'label' => __( 'Continuous scrolling', 'wp-pdf-embed' ), 'type' => \Elementor\Controls_Manager::SWITCHER, 'default' => 'yes' ) );
@@ -56,16 +65,16 @@ class WP_PDF_Embed_Elementor_Widget extends \Elementor\Widget_Base {
 			return;
 		}
 
-		echo do_shortcode(
-			sprintf(
-				'[wp_pdf_embed id="%1$d" height="%2$d" page="%3$d" continuous="%4$s" search="%5$s" download="%6$s" track="%7$s"]',
-				$id,
-				absint( $settings['height'] ),
-				absint( $settings['page'] ),
-				'yes' === $settings['continuous'] ? 'true' : 'false',
-				'yes' === $settings['search'] ? 'true' : 'false',
-				'yes' === $settings['download'] ? 'true' : 'false',
-				'yes' === $settings['track'] ? 'true' : 'false'
+		echo WP_PDF_Embed::instance()->shortcode(
+			array(
+				'id'          => $id,
+				'alternative' => $settings['alternative'] ?? '',
+				'height'      => $settings['height'],
+				'page'        => $settings['page'],
+				'continuous'  => 'yes' === $settings['continuous'] ? 'true' : 'false',
+				'search'      => 'yes' === $settings['search'] ? 'true' : 'false',
+				'download'    => 'yes' === $settings['download'] ? 'true' : 'false',
+				'track'       => 'yes' === $settings['track'] ? 'true' : 'false',
 			)
 		);
 	}

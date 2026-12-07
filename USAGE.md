@@ -24,9 +24,15 @@ To upload a PDF in advance:
 
 1. Open **Media → Add New Media File** in the WordPress dashboard.
 2. Upload the PDF.
-3. Give the file a clear title. The title may be used to identify the document in the editor and to label the viewer for assistive technology.
+3. Give the file a clear title. It identifies the document in the editor and labels the viewer and its links.
 
 You can also upload a PDF while adding it to a page.
+
+## Publish an accessible document
+
+Use a tagged PDF with a document language, logical reading order, headings, meaningful links, and text alternatives for informative images. For scans, use OCR and check the recognized text and reading order. Test the finished PDF with a keyboard and screen reader. [W3C techniques for accessible PDFs](https://www.w3.org/WAI/WCAG22/Techniques/#pdf)
+
+Add an **Accessible version URL** if you have an equivalent accessible HTML page. Readers can follow that link or open the original PDF even if the viewer toolbar is hidden or the viewer fails to load. The viewer’s **Read PDF text** action provides extracted text in a layout that wraps to the reader’s screen. Use the tagged PDF or the equivalent HTML for document structure, images, and links.
 
 ## Block editor
 
@@ -42,6 +48,7 @@ The editor displays a preview of the document. Use the block settings in the rig
 ### PDF settings
 
 - **Document title** changes the accessible name used for the viewer.
+- **Accessible version URL** links to an equivalent accessible HTML page.
 - **Width** accepts values such as `100%`, `800px`, or `60vw`. `100%` is a good default for responsive pages.
 - **Height** controls the height of the embedded viewer.
 - **Initial page** determines which page is shown when the document opens.
@@ -56,7 +63,6 @@ The editor displays a preview of the document. Use the block settings in the rig
 
 - **Full-screen prompt threshold** shows a full-screen prompt when the viewer is narrower than the selected width. Set it to `0` to disable the prompt.
 - **Full-screen button text** changes the text shown in that prompt.
-- **Disable pinch zoom inside viewer** prevents browser-level pinch zoom while a visitor is interacting with the document. The viewer's own zoom controls remain available.
 
 To replace or remove the selected PDF, use the buttons below its preview.
 
@@ -86,6 +92,7 @@ Available options include:
 | Option | Purpose | Typical value |
 | --- | --- | --- |
 | `width` | Viewer width | `100%` |
+| `alternative` | URL of an equivalent accessible HTML page | `/documents/meeting-agenda/` |
 | `height` | Viewer height in pixels | `700` |
 | `page` | Initial page | `1` |
 | `toolbar` | Show the toolbar | `true` or `false` |
@@ -96,7 +103,6 @@ Available options include:
 | `track` | Count views and downloads | `true` or `false` |
 | `mobilewidth` | Full-screen prompt threshold | `500` or `0` |
 | `mobiletext` | Full-screen prompt text | `View PDF full screen` |
-| `disablezoom` | Disable browser pinch zoom inside the viewer | `true` or `false` |
 
 ## Elementor
 
@@ -106,7 +112,7 @@ When Elementor is active, the plugin provides a **PDF Embed** widget.
 2. Search the widget panel for **PDF Embed**.
 3. Drag the widget onto the page.
 4. Choose a PDF from the Media Library.
-5. Configure the height, initial page, scrolling, search, download, and tracking options in the widget settings.
+5. Configure the accessible version URL, height, initial page, scrolling, search, download, and tracking options in the widget settings.
 
 ## Avada Builder
 
@@ -133,9 +139,8 @@ The toolbar can include the following controls:
 - Document search
 - Full-screen viewing
 - Download
-- Open the original PDF in a new tab
 
-With continuous scrolling enabled, the page-number field updates as the reader moves through the document.
+With continuous scrolling enabled, the page-number field updates as the reader moves through the document. Press Tab to focus the page area, then use the arrow keys or Page Up and Page Down to scroll. Press Enter in the page number field to jump to a page. Press Escape in the search area to close it and return to the search button.
 
 ### Searching a document
 

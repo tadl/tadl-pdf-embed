@@ -57,7 +57,29 @@ final class WP_PDF_Embed {
 			array(
 				'pdfjsBaseUrl'    => WP_PDF_EMBED_URL . 'assets/vendor/pdfjs-6.5.438/',
 				'loading'         => __( 'Loading PDF…', 'wp-pdf-embed' ),
+				'loadingText'     => __( 'Loading document text…', 'wp-pdf-embed' ),
 				'loadError'       => __( 'The PDF could not be loaded.', 'wp-pdf-embed' ),
+				'textError'       => __( 'The document text could not be loaded. Try opening the original PDF.', 'wp-pdf-embed' ),
+				'noText'          => __( 'No extractable text was found on this page.', 'wp-pdf-embed' ),
+				'textHelp'        => __( 'Text extracted from the PDF. For images, links, and document structure, use the accessible version if provided or open the original PDF.', 'wp-pdf-embed' ),
+				'textReady'       => __( 'Document text is ready.', 'wp-pdf-embed' ),
+				'readText'        => __( 'Read PDF text', 'wp-pdf-embed' ),
+				'pdfText'         => __( 'PDF text', 'wp-pdf-embed' ),
+				'pdfPages'        => __( 'PDF pages', 'wp-pdf-embed' ),
+				'pageControls'    => __( 'PDF controls', 'wp-pdf-embed' ),
+				/* translators: 1: Current page number. 2: Total number of pages. */
+				'pagePosition'    => __( 'Page %1$s of %2$s', 'wp-pdf-embed' ),
+			/* translators: %s: Total number of pages. */
+			'pageError'       => __( 'Enter a page number from 1 to %s.', 'wp-pdf-embed' ),
+				/* translators: %s: Zoom percentage. */
+				'zoomLevel'       => __( 'Zoom %s%%', 'wp-pdf-embed' ),
+				'internalLink'    => __( 'Go to another PDF page', 'wp-pdf-embed' ),
+				/* translators: %s: Link label. */
+				'newTabLink'      => __( '%s (opens in a new tab)', 'wp-pdf-embed' ),
+				'destinationError' => __( 'The linked PDF page could not be opened.', 'wp-pdf-embed' ),
+				'annotationError'  => __( 'Some links could not be loaded. Try opening the original PDF.', 'wp-pdf-embed' ),
+				'fullscreenError' => __( 'Full screen is unavailable. Try opening the original PDF.', 'wp-pdf-embed' ),
+				'searchError'     => __( 'The document text could not be searched.', 'wp-pdf-embed' ),
 				'passwordPrompt'  => __( 'Enter the password for this PDF:', 'wp-pdf-embed' ),
 				'passwordError'   => __( 'A password is required to open this PDF.', 'wp-pdf-embed' ),
 				'previousPage'    => __( 'Previous page', 'wp-pdf-embed' ),
@@ -65,7 +87,6 @@ final class WP_PDF_Embed {
 				'zoomOut'         => __( 'Zoom out', 'wp-pdf-embed' ),
 				'zoomIn'          => __( 'Zoom in', 'wp-pdf-embed' ),
 				'download'        => __( 'Download PDF', 'wp-pdf-embed' ),
-				'open'            => __( 'Open PDF in a new tab', 'wp-pdf-embed' ),
 				'page'            => __( 'Page', 'wp-pdf-embed' ),
 				'of'              => __( 'of', 'wp-pdf-embed' ),
 				'search'          => __( 'Search document', 'wp-pdf-embed' ),
@@ -73,8 +94,8 @@ final class WP_PDF_Embed {
 				'nextMatch'       => __( 'Next match', 'wp-pdf-embed' ),
 				'previousMatch'   => __( 'Previous match', 'wp-pdf-embed' ),
 				'noMatches'       => __( 'No matches found', 'wp-pdf-embed' ),
-				'match'           => __( 'match', 'wp-pdf-embed' ),
-				'matches'         => __( 'matches', 'wp-pdf-embed' ),
+				/* translators: 1: Current search match. 2: Total number of matches. 3: PDF page number. */
+				'searchPosition'  => __( 'Match %1$s of %2$s on page %3$s', 'wp-pdf-embed' ),
 				'fullscreen'      => __( 'Full screen', 'wp-pdf-embed' ),
 				'exitFullscreen'  => __( 'Exit full screen', 'wp-pdf-embed' ),
 				'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
@@ -116,6 +137,7 @@ final class WP_PDF_Embed {
 				'id'             => 0,
 				'url'            => '',
 				'title'          => '',
+				'alternative'    => '',
 				'width'          => '100%',
 				'height'         => 700,
 				'page'           => 1,
@@ -127,7 +149,6 @@ final class WP_PDF_Embed {
 				'track'          => 'false',
 				'mobilewidth'    => 500,
 				'mobiletext'     => __( 'View PDF full screen', 'wp-pdf-embed' ),
-				'disablezoom'    => 'false',
 			),
 			$atts,
 			'wp_pdf_embed'
@@ -148,6 +169,7 @@ final class WP_PDF_Embed {
 			array(
 				'url'           => $atts['url'],
 				'title'         => $atts['title'],
+				'alternativeUrl' => $atts['alternative'],
 				'width'         => $atts['width'],
 				'height'        => $atts['height'],
 				'initialPage'   => absint( $atts['page'] ),
@@ -159,7 +181,6 @@ final class WP_PDF_Embed {
 				'trackEvents'      => $this->to_bool( $atts['track'] ),
 				'mobileWidth'      => absint( $atts['mobilewidth'] ),
 				'mobileText'       => sanitize_text_field( $atts['mobiletext'] ),
-				'disableDeviceZoom' => $this->to_bool( $atts['disablezoom'] ),
 				'attachmentId'     => $attachment_id,
 			)
 		);
@@ -181,7 +202,7 @@ final class WP_PDF_Embed {
 			$attributes['url'] = wp_get_attachment_url( $attachment_id );
 		}
 
-		$url = isset( $attributes['url'] ) ? esc_url_raw( $attributes['url'] ) : '';
+		$url = esc_url_raw( $attributes['url'] ?? '', array( 'http', 'https' ) );
 		if ( empty( $url ) ) {
 			return '';
 		}
@@ -189,7 +210,11 @@ final class WP_PDF_Embed {
 		wp_enqueue_script( 'wp-pdf-embed-viewer' );
 		wp_enqueue_style( 'wp-pdf-embed-viewer' );
 
-		$title          = isset( $attributes['title'] ) ? sanitize_text_field( $attributes['title'] ) : '';
+		$title          = sanitize_text_field( $attributes['title'] ?? '' );
+		if ( '' === $title && $attachment_id ) {
+			$title = sanitize_text_field( get_the_title( $attachment_id ) );
+		}
+		$alternative    = esc_url( $attributes['alternativeUrl'] ?? '', array( 'http', 'https' ) );
 		$width          = $this->sanitize_dimension( $attributes['width'] ?? '100%', '100%' );
 		$height         = $this->sanitize_height( $attributes['height'] ?? 700 );
 		$initial_page   = max( 1, absint( $attributes['initialPage'] ?? 1 ) );
@@ -201,12 +226,12 @@ final class WP_PDF_Embed {
 		$track_events   = $attachment_id && isset( $attributes['trackEvents'] ) && $this->to_bool( $attributes['trackEvents'] );
 		$mobile_width   = min( 1000, absint( $attributes['mobileWidth'] ?? 500 ) );
 		$mobile_text    = sanitize_text_field( $attributes['mobileText'] ?? __( 'View PDF full screen', 'wp-pdf-embed' ) );
-		$disable_zoom   = isset( $attributes['disableDeviceZoom'] ) && $this->to_bool( $attributes['disableDeviceZoom'] );
+		/* translators: %s: Document title. */
 		$label          = $title ? sprintf( __( 'PDF viewer: %s', 'wp-pdf-embed' ), $title ) : __( 'PDF viewer', 'wp-pdf-embed' );
 
 		$wrapper_values = array(
 			'class'         => 'wp-pdf-embed',
-			'style'         => sprintf( 'width:%s;height:%s', $width, $height ),
+			'style'         => sprintf( 'width:%s;--wp-pdf-embed-height:%s', $width, $height ),
 			'data-url'      => $url,
 			'data-title'    => $title,
 			'data-page'     => (string) $initial_page,
@@ -219,7 +244,6 @@ final class WP_PDF_Embed {
 			'data-attachment-id' => (string) $attachment_id,
 			'data-mobile-width'  => (string) $mobile_width,
 			'data-mobile-text'   => $mobile_text,
-			'data-disable-zoom'  => $disable_zoom ? 'true' : 'false',
 			'role'          => 'region',
 			'aria-label'    => $label,
 		);
@@ -241,9 +265,21 @@ final class WP_PDF_Embed {
 		}
 
 		return sprintf(
-			'<div %1$s><div class="wp-pdf-embed__status" role="status">%2$s</div></div>',
+			'<div %1$s><div class="wp-pdf-embed__alternatives"><a class="wp-pdf-embed__open" href="%2$s" target="_blank" rel="noopener noreferrer">%3$s</a>%4$s</div></div>',
 			$wrapper_attributes,
-			esc_html__( 'Loading PDF…', 'wp-pdf-embed' )
+			esc_url( $url ),
+			$title
+				/* translators: %s: Document title. */
+				? esc_html( sprintf( __( 'Open %s (PDF, new tab)', 'wp-pdf-embed' ), $title ) )
+				: esc_html__( 'Open original PDF (new tab)', 'wp-pdf-embed' ),
+			$alternative ? sprintf(
+				'<a class="wp-pdf-embed__alternative" href="%1$s">%2$s</a>',
+				$alternative,
+				$title
+					/* translators: %s: Document title. */
+					? esc_html( sprintf( __( 'Accessible version of %s', 'wp-pdf-embed' ), $title ) )
+					: esc_html__( 'Open accessible version', 'wp-pdf-embed' )
+			) : ''
 		);
 	}
 

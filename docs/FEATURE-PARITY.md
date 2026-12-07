@@ -12,7 +12,7 @@ This project targets the viewer features advertised for the PDF Embedder Basic p
 | Elementor widget | Registered automatically when Elementor is active |
 | Text search | Optional search toolbar with next/previous results and visual highlighting |
 | View/download counts | Opt-in per embed; totals appear in Media Library attachment details |
-| Mobile customizations | Configurable full-screen threshold and button text, plus optional pinch-zoom suppression inside the viewer |
+| Mobile customizations | Configurable full-screen threshold and button text |
 
 The plugin is designed around PDFs uploaded to the WordPress Media Library. A legacy `url` shortcode attribute remains for compatibility, but the block, classic-editor button, and Elementor widget all select local Media Library files.
 

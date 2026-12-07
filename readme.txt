@@ -3,7 +3,7 @@ Tags: pdf, embed, document, viewer, block
 Requires at least: 5.8
 Tested up to: 7.1.5
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,7 +56,7 @@ Configure a Media Library PDF with options:
 
 `[wp_pdf_embed id="123" width="100%" height="700" page="1" toolbar="true" download="true" continuous="true" search="true" newwindow="true" track="false"]`
 
-Supported attributes are `id`, `title`, `width`, `height`, `page`, `toolbar`, `download`, `continuous`, `search`, `newwindow`, `track`, `mobilewidth`, `mobiletext`, and `disablezoom`. A legacy `url` attribute remains available for compatibility, but Media Library attachment IDs are recommended.
+Supported attributes are `id`, `title`, `alternative`, `width`, `height`, `page`, `toolbar`, `download`, `continuous`, `search`, `newwindow`, `track`, `mobilewidth`, and `mobiletext`. Use `alternative` to link to an equivalent accessible HTML page. A legacy `url` attribute remains available for compatibility, but Media Library attachment IDs are recommended.
 
 == Frequently Asked Questions ==
 
@@ -69,6 +69,11 @@ No. The included PDF.js library renders the file in the visitor's browser.
 Browsers require the remote server to allow your site's origin with CORS headers. Upload the PDF to the WordPress Media Library if you do not control the remote server.
 
 == Changelog ==
+
+= 1.0.10 =
+
+* Add a reflowed PDF text view, a permanent link to the original PDF, and support for an equivalent accessible HTML version.
+* Improve keyboard navigation, focus, search announcements, and narrow-screen controls. Allow browser pinch zoom throughout the viewer.
 
 = 1.0.9 =
 

@@ -79,6 +79,13 @@ final class WP_PDF_Embed_Avada {
 					),
 					array(
 						'type'        => 'textfield',
+						'heading'     => esc_attr__( 'Accessible version URL', 'wp-pdf-embed' ),
+						'description' => esc_attr__( 'Link to an equivalent accessible HTML page, if available.', 'wp-pdf-embed' ),
+						'param_name'  => 'alternative',
+						'value'       => '',
+					),
+					array(
+						'type'        => 'textfield',
 						'heading'     => esc_attr__( 'Width', 'wp-pdf-embed' ),
 						'description' => esc_attr__( 'Use a CSS dimension such as 100% or 800px.', 'wp-pdf-embed' ),
 						'param_name'  => 'width',
@@ -120,7 +127,6 @@ final class WP_PDF_Embed_Avada {
 						'value'       => esc_attr__( 'View PDF full screen', 'wp-pdf-embed' ),
 						'group'       => esc_attr__( 'Mobile', 'wp-pdf-embed' ),
 					),
-					$this->boolean_parameter( 'disablezoom', esc_attr__( 'Disable pinch zoom inside viewer', 'wp-pdf-embed' ), 'false', $boolean_options, 'Mobile' ),
 					array(
 						'type'        => 'textfield',
 						'heading'     => esc_attr__( 'CSS class', 'wp-pdf-embed' ),
@@ -179,6 +185,7 @@ final class WP_PDF_Embed_Avada {
 			array(
 				'pdf_url'    => '',
 				'title'      => '',
+				'alternative' => '',
 				'width'      => '100%',
 				'height'     => 700,
 				'page'       => 1,
@@ -190,7 +197,6 @@ final class WP_PDF_Embed_Avada {
 				'track'      => 'false',
 				'mobilewidth' => 500,
 				'mobiletext'  => __( 'View PDF full screen', 'wp-pdf-embed' ),
-				'disablezoom' => 'false',
 				'class'       => '',
 				'element_id'  => '',
 			),
@@ -209,6 +215,7 @@ final class WP_PDF_Embed_Avada {
 				'id'          => $attachment_id,
 				'url'         => $pdf_url,
 				'title'       => $atts['title'],
+				'alternative' => $atts['alternative'],
 				'width'       => $atts['width'],
 				'height'      => $atts['height'],
 				'page'        => $atts['page'],
@@ -220,7 +227,6 @@ final class WP_PDF_Embed_Avada {
 				'track'       => $atts['track'],
 				'mobilewidth' => $atts['mobilewidth'],
 				'mobiletext'  => $atts['mobiletext'],
-				'disablezoom' => $atts['disablezoom'],
 			)
 		);
 

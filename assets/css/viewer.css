@@ -2,16 +2,66 @@
 	display: flex;
 	flex-direction: column;
 	max-width: 100%;
-	min-height: 200px;
 	border: 1px solid #dcdcde;
 	background: #525659;
 	box-sizing: border-box;
 	overflow: hidden;
 }
 
+.wp-pdf-embed--enhanced {
+	height: var(--wp-pdf-embed-height, 700px);
+	min-height: min-content;
+}
+
+.wp-pdf-embed [hidden] {
+	display: none;
+}
+
+.wp-pdf-embed__alternatives {
+	display: flex;
+	flex: 0 0 auto;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	padding: 4px 8px;
+	color: #fff;
+	background: #323639;
+}
+
+.wp-pdf-embed__alternatives a {
+	display: flex;
+	align-items: center;
+	min-height: 32px;
+	min-width: 0;
+	color: #fff;
+	text-decoration: underline;
+	overflow-wrap: anywhere;
+}
+
+.wp-pdf-embed__text-toggle,
+.wp-pdf-embed__mobile-prompt {
+	min-height: 32px;
+	max-width: 100%;
+	padding: 4px 8px;
+	border: 1px solid #adb3b8;
+	border-radius: 3px;
+	color: #fff;
+	background: #323639;
+	font: inherit;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+
+.wp-pdf-embed__text-toggle[aria-expanded="true"] {
+	color: #24282b;
+	background: #fff;
+}
+
 .wp-pdf-embed__toolbar {
 	display: flex;
 	flex: 0 0 auto;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
 	min-height: 42px;
@@ -21,12 +71,9 @@
 	box-sizing: border-box;
 }
 
-.wp-pdf-embed__toolbar[hidden] {
-	display: none;
-}
-
 .wp-pdf-embed__button {
 	display: inline-flex;
+	flex: 0 0 auto;
 	align-items: center;
 	justify-content: center;
 	width: 32px;
@@ -41,15 +88,17 @@
 	cursor: pointer;
 }
 
-.wp-pdf-embed__button:hover,
-.wp-pdf-embed__button:focus-visible {
+.wp-pdf-embed__button:hover {
 	color: #fff;
 	background: #4c5053;
-	outline: 2px solid #72aee6;
-	outline-offset: 1px;
 }
 
-.wp-pdf-embed__button:disabled {
+.wp-pdf-embed :focus-visible {
+	outline: 2px solid #a9d5ff;
+	outline-offset: 2px;
+}
+
+.wp-pdf-embed__button[aria-disabled="true"] {
 	opacity: 0.35;
 	cursor: default;
 }
@@ -65,6 +114,7 @@ body .wp-pdf-embed .wp-pdf-embed__toolbar .wp-pdf-embed__page-input {
 	padding: 2px 4px;
 	border: 1px solid #73777a;
 	border-radius: 2px;
+	color: #1b1b1b;
 	background: #fff;
 	font-size: 14px;
 	line-height: 1;
@@ -77,18 +127,31 @@ body .wp-pdf-embed .wp-pdf-embed__toolbar .wp-pdf-embed__page-input {
 	font-size: 13px;
 }
 
-.wp-pdf-embed__spacer {
-	flex: 1;
+.wp-pdf-embed__page-error {
+	color: #ffd6d6;
+	font-size: 0.875rem;
+}
+
+.wp-pdf-embed__page-error:not(:empty) {
+	flex-basis: 100%;
+}
+
+.wp-pdf-embed__page-error:empty {
+	position: absolute;
 }
 
 .wp-pdf-embed__viewport {
 	position: relative;
 	flex: 1 1 auto;
-	min-height: 0;
+	min-height: 10rem;
 	padding: 16px;
 	overflow: auto;
 	text-align: center;
 	box-sizing: border-box;
+}
+
+.wp-pdf-embed__viewport:focus-visible {
+	outline-offset: -3px;
 }
 
 .wp-pdf-embed__pages {
@@ -104,10 +167,6 @@ body .wp-pdf-embed .wp-pdf-embed__toolbar .wp-pdf-embed__page-input {
 	flex: 0 0 auto;
 	background: #fff;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-}
-
-.wp-pdf-embed__page[hidden] {
-	display: none;
 }
 
 .wp-pdf-embed__canvas {
@@ -154,15 +213,12 @@ body .wp-pdf-embed .wp-pdf-embed__toolbar .wp-pdf-embed__page-input {
 .wp-pdf-embed__search {
 	display: flex;
 	flex: 0 0 auto;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
 	padding: 6px 8px;
 	color: #fff;
 	background: #24282b;
-}
-
-.wp-pdf-embed__search[hidden] {
-	display: none;
 }
 
 .wp-pdf-embed__search-input {
@@ -173,6 +229,8 @@ body .wp-pdf-embed .wp-pdf-embed__toolbar .wp-pdf-embed__page-input {
 	padding: 4px 8px;
 	border: 1px solid #73777a;
 	border-radius: 3px;
+	color: #1b1b1b;
+	background: #fff;
 	font-size: 14px;
 }
 
@@ -181,48 +239,59 @@ body .wp-pdf-embed .wp-pdf-embed__toolbar .wp-pdf-embed__page-input {
 	font-size: 12px;
 }
 
-.wp-pdf-embed__mobile-prompt {
-	position: absolute;
-	inset: 0;
-	z-index: 5;
-	width: 100%;
-	border: 0;
-	color: #fff;
-	background: rgba(35, 39, 42, 0.94);
-	font-size: 18px;
-	font-weight: 600;
-	cursor: pointer;
+.wp-pdf-embed__text {
+	max-width: 75ch;
+	margin-inline: auto;
+	padding: 12px;
+	color: #1b1b1b;
+	background: #fff;
+	font-size: 1rem;
+	line-height: 1.5;
+	text-align: start;
+	overflow-wrap: anywhere;
 }
 
-.wp-pdf-embed__mobile-prompt[hidden] {
-	display: none;
+.wp-pdf-embed__text-page {
+	padding-block-start: 12px;
+	border-block-start: 1px solid #73777a;
 }
 
-.wp-pdf-embed--device-zoom-disabled .wp-pdf-embed__viewport {
-	touch-action: pan-x pan-y;
+.wp-pdf-embed__text-page-label {
+	font-weight: 700;
+}
+
+.wp-pdf-embed__text-page p {
+	white-space: pre-line;
 }
 
 .wp-pdf-embed:fullscreen,
 .wp-pdf-embed.is-fullscreen {
 	width: 100% !important;
 	height: 100% !important;
+	min-height: 0;
 	border: 0;
+	overflow: auto;
 }
 
 .wp-pdf-embed__status {
-	position: absolute;
-	top: 50%;
-	left: 50%;
+	flex: 0 0 auto;
 	padding: 10px 14px;
-	border-radius: 3px;
 	color: #fff;
-	background: rgba(0, 0, 0, 0.75);
-	transform: translate(-50%, -50%);
+	background: #323639;
 }
 
 .wp-pdf-embed__status--error {
-	width: min(80%, 420px);
 	background: #8a2424;
+}
+
+.wp-pdf-embed__live-status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 @media (max-width: 480px) {

@@ -12,7 +12,7 @@ See [the usage guide](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed) for
 [wp_pdf_embed id="123" width="100%" height="700" page="1" toolbar="true" download="true" continuous="true" search="true" newwindow="true" track="false"]
 ```
 
-Additional mobile attributes are `mobilewidth`, `mobiletext`, and `disablezoom`. Tracking is deliberately opt-in; counts appear in the PDF attachment details in the Media Library.
+Use `alternative` to link to an equivalent accessible HTML page. Additional mobile attributes are `mobilewidth` and `mobiletext`. Tracking is opt-in, and counts appear in the PDF attachment details in the Media Library.
 
 ## Plugin updates
 

@@ -2,7 +2,7 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 2,
   "name": "wp-pdf-embed/pdf",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "title": "PDF Embed",
   "category": "media",
   "icon": "pdf",
@@ -13,6 +13,7 @@
     "attachmentId": { "type": "number", "default": 0 },
     "url": { "type": "string", "default": "" },
     "title": { "type": "string", "default": "" },
+    "alternativeUrl": { "type": "string", "default": "" },
     "width": { "type": "string", "default": "100%" },
     "height": { "type": "number", "default": 700 },
     "initialPage": { "type": "number", "default": 1 },
@@ -23,8 +24,7 @@
     "openLinksNewTab": { "type": "boolean", "default": true },
     "trackEvents": { "type": "boolean", "default": false },
     "mobileWidth": { "type": "number", "default": 500 },
-    "mobileText": { "type": "string", "default": "View PDF full screen" },
-    "disableDeviceZoom": { "type": "boolean", "default": false }
+    "mobileText": { "type": "string", "default": "View PDF full screen" }
   },
   "supports": {
     "align": ["wide", "full"],
