@@ -6,7 +6,7 @@ TADL PDF Embed lets you display PDF documents directly on a WordPress page or po
 
 Install and activate TADL Site Versions before installing or updating TADL PDF Embed. [TADL Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/tadl-site-versions)
 
-Download the published ZIP from this catalog page. In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP and select **Install Now**, then **Activate Plugin**.
+Download the ZIP from the [TADL PDF Embed catalog page](https://wordpress.tools.tadl.org/plugins/tadl-pdf-embed). In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP and select **Install Now**, then **Activate Plugin**.
 
 ## Updating TADL PDF Embed
 
