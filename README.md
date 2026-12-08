@@ -4,7 +4,7 @@ A self-contained WordPress plugin for embedding local Media Library PDFs with a 
 
 The viewer includes continuous scrolling, jump-to-page navigation, text search and highlighting, internal and external PDF links, full-screen/mobile behavior, optional downloads, and opt-in view/download counts.
 
-See [the usage guide](https://wordpress.tools.tadl.org/plugins/tadl-pdf-embed/usage) for general instructions or [`docs/AVADA-USER-GUIDE.md`](docs/AVADA-USER-GUIDE.md) for the complete Avada workflow.
+See the usage guide for general instructions or the Avada guide for the full builder workflow. [Usage guide](https://github.com/tadl/tadl-pdf-embed/blob/main/USAGE.md) · [Avada guide](docs/AVADA-USER-GUIDE.md)
 
 ## Shortcode
 
@@ -16,7 +16,7 @@ Use `alternative` to link to an equivalent accessible HTML page. Additional mobi
 
 ## Plugin updates
 
-See the [usage guide](https://wordpress.tools.tadl.org/plugins/tadl-pdf-embed/usage) for how to check for updates in WordPress.
+The usage guide explains how to check for updates in WordPress. [Usage guide](https://github.com/tadl/tadl-pdf-embed/blob/main/USAGE.md)
 
 ## Development
 
