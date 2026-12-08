@@ -1,18 +1,13 @@
-Display PDFs from your WordPress Media Library in a self-hosted viewer powered by Mozilla PDF.js.
+Put board packets, meeting agendas, and other PDFs directly on the WordPress page where readers need them.
 
-## Embed a document
+## Publish from the editor you use
 
-- Add a **PDF Embed** block, use the **Add PDF Embed** button in the classic editor, or insert the `[wp_pdf_embed]` shortcode.
-- Place a PDF with the native Avada Builder element or the Elementor widget when that builder is active.
-- Choose the viewer dimensions and starting page. Show or hide the toolbar and the download button for each embed.
+Choose a PDF from the Media Library and embed it with a block, classic-editor button, shortcode, Avada Builder element, or Elementor widget. Set the opening page and choose which viewer controls to show for each document.
 
-## Read and navigate
+## Make long documents easier to read
 
-- Scroll continuously, jump to a page number, zoom in and open the viewer full screen.
-- Read extracted PDF text in a reflowed view, open the original PDF, or follow an editor-supplied link to an accessible HTML version.
-- Search selectable text and see matches highlighted. Follow links within the PDF and choose how external links open.
-- Open password-protected documents by entering the PDF password in the viewer.
+Readers can scroll, jump to a page, zoom, open the viewer full screen, and search selectable text. Image-only scans need OCR to support text search. The viewer can show extracted text in a reflowed view and link to an accessible HTML version when you provide one.
 
-## Review usage
+## See how documents are used
 
-- Enable tracking on an embed to count views and downloads. The totals appear in the PDF attachment details in the WordPress Media Library.
+Turn on tracking for individual embeds to count views and downloads. See the totals on the PDF’s attachment screen in the Media Library.
