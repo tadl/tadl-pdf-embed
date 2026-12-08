@@ -1,12 +1,12 @@
 <?php
 /**
- * Plugin Name:       WP PDF Embed
+ * Plugin Name:       TADL PDF Embed
  * Description:       Embed self-hosted PDF documents with a Gutenberg block or the [wp_pdf_embed] shortcode.
- * Version:           1.0.12
- * Update URI:        https://wordpress.tools.tadl.org/plugins/wp-pdf-embed
+ * Version:           1.0.13
+ * Update URI:        https://wordpress.tools.tadl.org/plugins/tadl-pdf-embed
  * Requires at least: 6.5
  * Requires PHP:      7.4
- * Requires Plugins:  wp-site-versions
+ * Requires Plugins:  tadl-site-versions
  * Author:            Traverse Area District Library
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WP_PDF_EMBED_VERSION', '1.0.12' );
+define( 'WP_PDF_EMBED_VERSION', '1.0.13' );
 define( 'WP_PDF_EMBED_FILE', __FILE__ );
 define( 'WP_PDF_EMBED_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WP_PDF_EMBED_URL', plugin_dir_url( __FILE__ ) );

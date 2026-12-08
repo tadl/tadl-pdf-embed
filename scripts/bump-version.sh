@@ -5,7 +5,7 @@ set -euo pipefail
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 NEW_VERSION=${1:-}
-MAIN_FILE="$PROJECT_DIR/wp-pdf-embed.php"
+MAIN_FILE="$PROJECT_DIR/tadl-pdf-embed.php"
 BLOCK_FILE="$PROJECT_DIR/block/block.json"
 ASSET_FILE="$PROJECT_DIR/block/editor.asset.php"
 README_FILE="$PROJECT_DIR/readme.txt"
@@ -18,7 +18,7 @@ fi
 
 CURRENT_VERSION=$(sed -n 's/^ \* Version:[[:space:]]*//p' "$MAIN_FILE" | head -n 1)
 if [[ -z "$CURRENT_VERSION" ]]; then
-	echo "Could not read the current version from wp-pdf-embed.php" >&2
+	echo "Could not read the current version from tadl-pdf-embed.php" >&2
 	exit 1
 fi
 

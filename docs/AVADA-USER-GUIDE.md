@@ -1,12 +1,12 @@
-# WP PDF Embed guide for Avada users
+# TADL PDF Embed guide for Avada users
 
-WP PDF Embed adds a native **PDF Embed** design element to Avada Builder and Avada Live. Use it to place a PDF from the WordPress Media Library inside an Avada page layout without writing a shortcode.
+TADL PDF Embed adds a native **PDF Embed** design element to Avada Builder and Avada Live. Use it to place a PDF from the WordPress Media Library inside an Avada page layout without writing a shortcode.
 
 The embedded viewer supports continuous scrolling, page navigation, zoom, search, internal and external links, full-screen viewing, optional downloads, and optional activity counts.
 
 ## Enable the PDF Embed element
 
-Avada allows individual Builder elements to be enabled or disabled. After installing or updating WP PDF Embed, confirm that the element is available to your role:
+Avada allows individual Builder elements to be enabled or disabled. After installing or updating TADL PDF Embed, confirm that the element is available to your role:
 
 1. Open the WordPress dashboard.
 2. Go to **Avada → Options → Builder Options**.
@@ -136,7 +136,7 @@ To remove the viewer entirely, delete the PDF Embed element from the Avada layou
 
 ### PDF Embed does not appear in Add Element
 
-- Confirm that WP PDF Embed is active under **Plugins**.
+- Confirm that TADL PDF Embed is active under **Plugins**.
 - Enable **PDF Embed** under **Avada → Options → Builder Options → Avada Builder Elements**.
 - Confirm that the current user role is allowed to use the element.
 - Reload Avada Builder after changing Builder Options.
@@ -144,7 +144,7 @@ To remove the viewer entirely, delete the PDF Embed element from the Avada layou
 
 ### The selected PDF shows a broken preview image
 
-Update WP PDF Embed to version `1.0.3` or later. Current versions replace Avada's image-only upload preview with a PDF document tile. If the old preview persists, reload the Builder and clear its generated asset cache.
+Update to the current release. It replaces Avada's image-only upload preview with a PDF document tile. If the old preview persists, reload the Builder and clear its generated asset cache.
 
 ### The PDF displays in the editor but not on the published page
 
@@ -162,7 +162,7 @@ Update WP PDF Embed to version `1.0.3` or later. Current versions replace Avada'
 
 ### The toolbar page field is stretched across the viewer
 
-Update WP PDF Embed to version `1.0.3` or later, then clear Avada's generated CSS cache and reload the page.
+Update to the current release, clear Avada's generated CSS cache, and reload the page.
 
 ### Search returns no results
 

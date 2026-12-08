@@ -1,10 +1,10 @@
-# WP PDF Embed
+# TADL PDF Embed
 
 A self-contained WordPress plugin for embedding local Media Library PDFs with a Gutenberg block, classic-editor media button, Avada Builder element, Elementor widget, or the `[wp_pdf_embed]` shortcode. PDFs are rendered in the browser with a vendored copy of Mozilla PDF.js; there is no hosted service or subscription.
 
 The viewer includes continuous scrolling, jump-to-page navigation, text search and highlighting, internal and external PDF links, full-screen/mobile behavior, optional downloads, and opt-in view/download counts.
 
-See [the usage guide](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed) for general instructions or [`docs/AVADA-USER-GUIDE.md`](docs/AVADA-USER-GUIDE.md) for the complete Avada workflow.
+See [the usage guide](https://wordpress.tools.tadl.org/plugins/tadl-pdf-embed) for general instructions or [`docs/AVADA-USER-GUIDE.md`](docs/AVADA-USER-GUIDE.md) for the complete Avada workflow.
 
 ## Shortcode
 
@@ -16,11 +16,11 @@ Use `alternative` to link to an equivalent accessible HTML page. Additional mobi
 
 ## Plugin updates
 
-See the [usage guide](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed) for the one-time upgrade from older installations and how to check for later releases in WordPress.
+See the [usage guide](https://wordpress.tools.tadl.org/plugins/tadl-pdf-embed) for the one-time upgrade from older installations and how to check for later releases in WordPress.
 
 ## Development
 
-On a WordPress 6.5 or newer test site, install and activate WP Site Versions first. [WP Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/wp-site-versions)
+On a WordPress 6.5 or newer test site, install and activate TADL Site Versions first. [TADL Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/tadl-site-versions)
 
 There is no JavaScript build step. Install this directory directly as a plugin, or create a clean release ZIP in `dist/`:
 

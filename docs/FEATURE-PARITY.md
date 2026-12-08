@@ -2,7 +2,7 @@
 
 This project targets the viewer features advertised for the PDF Embedder Basic plan as of August 17, 2026. It is an independent implementation and does not reuse that plugin's code.
 
-| Basic feature | WP PDF Embed implementation |
+| Basic feature | TADL PDF Embed implementation |
 | --- | --- |
 | Unlimited embeds | No embed or site limits |
 | Continuous page scrolling | On by default; configurable per block, shortcode, or Elementor widget |

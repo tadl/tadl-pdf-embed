@@ -4,19 +4,19 @@ set -euo pipefail
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
-PLUGIN_SLUG="wp-pdf-embed"
-VERSION=$(sed -n 's/^ \* Version:[[:space:]]*//p' "$PROJECT_DIR/wp-pdf-embed.php" | head -n 1)
+PLUGIN_SLUG="tadl-pdf-embed"
+VERSION=$(sed -n 's/^ \* Version:[[:space:]]*//p' "$PROJECT_DIR/tadl-pdf-embed.php" | head -n 1)
 OUTPUT_DIR=${1:-"$PROJECT_DIR/dist"}
 
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-	echo "Could not read a valid plugin version from wp-pdf-embed.php" >&2
+	echo "Could not read a valid plugin version from tadl-pdf-embed.php" >&2
 	exit 1
 fi
 
 mkdir -p "$OUTPUT_DIR"
 OUTPUT_DIR=$(CDPATH= cd -- "$OUTPUT_DIR" && pwd)
 ARCHIVE="$OUTPUT_DIR/$PLUGIN_SLUG-$VERSION.zip"
-STAGING_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/wp-pdf-embed-release.XXXXXX")
+STAGING_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/tadl-pdf-embed-release.XXXXXX")
 STAGING_DIR="$STAGING_ROOT/$PLUGIN_SLUG"
 
 cleanup() {

@@ -1,9 +1,9 @@
-=== WP PDF Embed ===
+=== TADL PDF Embed ===
 Tags: pdf, embed, document, viewer, block
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.12
+Stable tag: 1.0.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -11,7 +11,7 @@ Embed PDFs from the Media Library with a Gutenberg block or classic-editor short
 
 == Description ==
 
-WP PDF Embed renders local Media Library PDFs in a responsive, self-hosted PDF.js viewer. It includes the quality-of-life features normally associated with paid PDF viewers.
+TADL PDF Embed renders local Media Library PDFs in a responsive, self-hosted PDF.js viewer. It includes the quality-of-life features normally associated with paid PDF viewers.
 
 Features:
 
@@ -32,20 +32,16 @@ Features:
 
 == Installation ==
 
-1. Install and activate [WP Site Versions](https://wordpress.tools.tadl.org/plugins/wp-site-versions).
-2. Copy the `wp-pdf-embed` directory to `/wp-content/plugins/`.
-3. Activate "WP PDF Embed" in the Plugins screen.
+1. Install and activate [TADL Site Versions](https://wordpress.tools.tadl.org/plugins/tadl-site-versions).
+2. Copy the `tadl-pdf-embed` directory to `/wp-content/plugins/`.
+3. Activate "TADL PDF Embed" in the Plugins screen.
 4. Add a "PDF Embed" block, or click "Add PDF Embed" above the classic editor.
 
-= Updating WP PDF Embed =
+= Updating TADL PDF Embed =
 
-Sites running 1.0.5 or earlier need a one-time ZIP upgrade to receive updates from TADL.
+If the site still runs **WP PDF Embed**, have its WordPress administrator back up the site and switch from `wp-pdf-embed` to `tadl-pdf-embed` together with TADL Site Versions. The new ZIP appears as a separate plugin. Deactivate the old copy and move its directory out of `wp-content/plugins` before activating the new copy.
 
-1. Download the latest published ZIP (version 1.0.6 or later). [WP PDF Embed downloads](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed)
-2. In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, select the ZIP and click **Install Now**.
-3. On the comparison screen, choose **Replace current with uploaded**. Under **Plugins → Installed Plugins**, confirm that WP PDF Embed is active and shows the uploaded version.
-
-For subsequent releases, keep WP PDF Embed active. Open **Dashboard → Updates** and click **Check again**. When an update appears, select WP PDF Embed and click **Update Plugins**, or open **Plugins → Installed Plugins** and click **Update now** in its row. To have WordPress install future releases automatically, choose **Enable auto-updates** in that row.
+For subsequent releases, keep TADL PDF Embed active. Open **Dashboard → Updates** and click **Check again**. When an update appears, select TADL PDF Embed and click **Update Plugins**, or open **Plugins → Installed Plugins** and click **Update now** in its row. To have WordPress install future releases automatically, choose **Enable auto-updates** in that row.
 
 == Shortcode ==
 
@@ -70,6 +66,9 @@ No. The included PDF.js library renders the file in the visitor's browser.
 Browsers require the remote server to allow your site's origin with CORS headers. Upload the PDF to the WordPress Media Library if you do not control the remote server.
 
 == Changelog ==
+
+= 1.0.13 =
+* Rename the plugin to TADL PDF Embed and adopt the `tadl-pdf-embed` package slug.
 
 = 1.0.12 =
 * Verify compatibility with WordPress 7.2.

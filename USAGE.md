@@ -1,22 +1,18 @@
-# WP PDF Embed user guide
+# TADL PDF Embed user guide
 
-WP PDF Embed lets you display PDF documents directly on a WordPress page or post. Visitors can read the document without leaving the page, move between pages, zoom, search, follow links, open the viewer full screen, or download the original PDF when downloads are enabled.
+TADL PDF Embed lets you display PDF documents directly on a WordPress page or post. Visitors can read the document without leaving the page, move between pages, zoom, search, follow links, open the viewer full screen, or download the original PDF when downloads are enabled.
 
-## Install WP PDF Embed
+## Install TADL PDF Embed
 
-Install and activate WP Site Versions before installing or updating WP PDF Embed. [WP Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/wp-site-versions)
+Install and activate TADL Site Versions before installing or updating TADL PDF Embed. [TADL Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/tadl-site-versions)
 
 Download the published ZIP from this catalog page. In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP and select **Install Now**, then **Activate Plugin**.
 
-## Updating WP PDF Embed
+## Updating TADL PDF Embed
 
-Sites running 1.0.5 or earlier need a one-time ZIP upgrade to receive updates from TADL.
+If the site still runs **WP PDF Embed**, have its WordPress administrator back up the site and switch from `wp-pdf-embed` to `tadl-pdf-embed` together with TADL Site Versions. The new ZIP appears as a separate plugin. Deactivate the old copy and move its directory out of `wp-content/plugins` before activating the new copy.
 
-1. Download the latest published ZIP (version 1.0.6 or later). [WP PDF Embed downloads](https://wordpress.tools.tadl.org/plugins/wp-pdf-embed)
-2. In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, select the ZIP and click **Install Now**.
-3. On the comparison screen, choose **Replace current with uploaded**. Under **Plugins → Installed Plugins**, confirm that WP PDF Embed is active and shows the uploaded version.
-
-For subsequent releases, keep WP PDF Embed active. Open **Dashboard → Updates** and click **Check again**. When an update appears, select WP PDF Embed and click **Update Plugins**, or open **Plugins → Installed Plugins** and click **Update now** in its row. To have WordPress install future releases automatically, choose **Enable auto-updates** in that row.
+For subsequent releases, keep TADL PDF Embed active. Open **Dashboard → Updates** and click **Check again**. When an update appears, select TADL PDF Embed and click **Update Plugins**, or open **Plugins → Installed Plugins** and click **Update now** in its row. To have WordPress install future releases automatically, choose **Enable auto-updates** in that row.
 
 ## Before you begin
 
@@ -129,7 +125,7 @@ When Avada Builder is active, the plugin provides a native **PDF Embed** design 
 
 If the element is not listed after updating the plugin, reload the builder. Also check **Avada → Options → Builder Options → Avada Builder Elements** to make sure PDF Embed has not been disabled for the current user role.
 
-For detailed Avada instructions and troubleshooting, see [WP PDF Embed guide for Avada users](https://github.com/tadl/wp-pdf-embed/blob/main/docs/AVADA-USER-GUIDE.md).
+For detailed Avada instructions and troubleshooting, see [TADL PDF Embed guide for Avada users](https://github.com/tadl/tadl-pdf-embed/blob/main/docs/AVADA-USER-GUIDE.md).
 
 ## Viewer controls
 

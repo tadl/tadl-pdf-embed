@@ -1,8 +1,8 @@
 {
   "kind": "plugin",
-  "slug": "wp-pdf-embed",
+  "slug": "tadl-pdf-embed",
   "package_paths": [
-    "wp-pdf-embed.php",
+    "tadl-pdf-embed.php",
     "assets/",
     "block/",
     "includes/",
