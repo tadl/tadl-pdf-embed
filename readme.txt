@@ -39,9 +39,7 @@ Features:
 
 = Updating TADL PDF Embed =
 
-If the site still runs **WP PDF Embed**, have its WordPress administrator back up the site and switch from `wp-pdf-embed` to `tadl-pdf-embed` together with TADL Site Versions. The new ZIP appears as a separate plugin. Deactivate the old copy and move its directory out of `wp-content/plugins` before activating the new copy.
-
-For subsequent releases, keep TADL PDF Embed active. Open **Dashboard → Updates** and click **Check again**. When an update appears, select TADL PDF Embed and click **Update Plugins**, or open **Plugins → Installed Plugins** and click **Update now** in its row. To have WordPress install future releases automatically, choose **Enable auto-updates** in that row.
+Keep TADL PDF Embed active. Open **Dashboard → Updates** and click **Check again**. When an update appears, select TADL PDF Embed and click **Update Plugins**, or open **Plugins → Installed Plugins** and click **Update now** in its row. To have WordPress install future releases automatically, choose **Enable auto-updates** in that row.
 
 == Shortcode ==
 
