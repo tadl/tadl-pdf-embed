@@ -68,6 +68,7 @@ Browsers require the remote server to allow your site's origin with CORS headers
 = 1.0.14 =
 * Load the requested PDF page first, release distant canvases, and navigate search results without redrawing the entire document.
 * Preserve simultaneous view and download increments.
+* Share catalog update checks and verify downloaded ZIPs against the published SHA-256 checksum.
 
 = 1.0.13 =
 * Rename the plugin to TADL PDF Embed and adopt the `tadl-pdf-embed` package slug.
