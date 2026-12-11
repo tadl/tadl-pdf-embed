@@ -92,9 +92,22 @@ try {
 	$event['attachment_id'] = (string) $tracked;
 	check( array( 200, array( 'success' => true ) ) === record( $event + array( 'token' => $view_token ) ), 'An authorized view succeeds without returning counts.' );
 	check( 1 === (int) get_post_meta( $tracked, '_wp_pdf_embed_views', true ), 'Only the authorized view is counted.' );
+	// Simulate a second worker committing after this process primed its metadata cache.
+	global $wpdb;
+	$wpdb->update( $wpdb->postmeta, array( 'meta_value' => '2' ), array( 'post_id' => $tracked, 'meta_key' => '_wp_pdf_embed_views' ) );
+	check( 200 === record( $event + array( 'token' => $view_token ) )[0], 'Another view succeeds.' );
+	check( 3 === (int) get_post_meta( $tracked, '_wp_pdf_embed_views', true ), 'Preserve concurrent increments and evict the stale metadata cache.' );
 	$event['event'] = 'download';
+	// The other worker creates its first counter between core's uniqueness check and INSERT.
+	$peer = static function ( $post_id, $key ) use ( $wpdb, $tracked ) {
+		if ( $tracked === $post_id && '_wp_pdf_embed_downloads' === $key ) {
+			$wpdb->insert( $wpdb->postmeta, array( 'post_id' => $post_id, 'meta_key' => $key, 'meta_value' => '1' ) );
+		}
+	};
+	add_action( 'add_post_meta', $peer, 10, 2 );
 	check( array( 200, array( 'success' => true ) ) === record( $event + array( 'token' => $download_token ) ), 'An authorized download succeeds.' );
-	check( 1 === (int) get_post_meta( $tracked, '_wp_pdf_embed_downloads', true ), 'The authorized download is counted separately.' );
+	remove_action( 'add_post_meta', $peer, 10 );
+	check( array( '2' ) === get_post_meta( $tracked, '_wp_pdf_embed_downloads' ), 'Keep both simultaneous downloads in one counter.' );
 
 	echo "PDF Embed tracking checks passed.\n";
 } finally {

@@ -310,9 +310,40 @@ final class WP_PDF_Embed {
 		}
 
 		$meta_key = 'view' === $event ? '_wp_pdf_embed_views' : '_wp_pdf_embed_downloads';
-		$count    = absint( get_post_meta( $attachment_id, $meta_key, true ) );
-		update_post_meta( $attachment_id, $meta_key, $count + 1 );
+		if ( ! $this->increment_count( $attachment_id, $meta_key ) ) {
+			wp_send_json_error( array( 'message' => __( 'Could not save the PDF activity count.', 'wp-pdf-embed' ) ), 500 );
+		}
 		wp_send_json_success();
+	}
+
+	/** Increment in the database so a stale metadata cache cannot overwrite a concurrent view. */
+	private function increment_count( $attachment_id, $meta_key ) {
+		global $wpdb;
+		$sql = $wpdb->prepare(
+			"UPDATE {$wpdb->postmeta} SET meta_value = meta_value + 1 WHERE post_id = %d AND meta_key = %s",
+			$attachment_id,
+			$meta_key
+		);
+		$changed = $wpdb->query( $sql );
+		if ( 0 === $changed ) {
+			// Concurrent first events must both increment, even when another request seeds the row.
+			$seed = add_post_meta( $attachment_id, $meta_key, '0', true );
+			// postmeta has no unique constraint. Only discard our own seed if another won the race.
+			if ( $seed && $wpdb->get_var( $wpdb->prepare(
+				"SELECT meta_id FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s AND meta_id < %d LIMIT 1",
+				$attachment_id,
+				$meta_key,
+				$seed
+			) ) ) {
+				delete_metadata_by_mid( 'post', $seed );
+			}
+			$changed = $wpdb->query( $sql );
+		}
+		if ( ! $changed ) {
+			return false;
+		}
+		wp_cache_delete( $attachment_id, 'post_meta' );
+		return true;
 	}
 
 	/**

@@ -3,7 +3,7 @@ Tags: pdf, embed, document, viewer, block
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.13
+Stable tag: 1.0.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,10 @@ No. The included PDF.js library renders the file in the visitor's browser.
 Browsers require the remote server to allow your site's origin with CORS headers. Upload the PDF to the WordPress Media Library if you do not control the remote server.
 
 == Changelog ==
+
+= 1.0.14 =
+* Load the requested PDF page first, release distant canvases, and navigate search results without redrawing the entire document.
+* Preserve simultaneous view and download increments.
 
 = 1.0.13 =
 * Rename the plugin to TADL PDF Embed and adopt the `tadl-pdf-embed` package slug.

@@ -47,6 +47,8 @@ node --check assets/js/viewer.js
 node --check assets/js/classic-editor.js
 node --check block/editor.js
 node tests/editor-preview.cjs
+# With playwright-core and its Chromium and WebKit browsers available:
+node tests/long-document.cjs
 ```
 
 With the candidate installed and active on a disposable WordPress site, verify tracking authorization with `php tests/tracking.php /path/to/wordpress/wp-load.php`.

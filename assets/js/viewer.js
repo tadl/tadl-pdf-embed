@@ -48,6 +48,9 @@
 		this.showToolbar = container.getAttribute( 'data-toolbar' ) === 'true';
 		this.scaleMultiplier = 1;
 		this.pageViews = [];
+		this.nearby = new Set();
+		this.pending = new Set();
+		this.activeRenders = 0;
 		this.pdf = null;
 		this.searchMatches = [];
 		this.searchIndex = -1;
@@ -219,8 +222,7 @@
 			this.toolbar.hidden = ! this.showToolbar;
 			this.viewport.hidden = false;
 			this.viewport.tabIndex = 0;
-			this.pageViews.forEach( function ( view ) { self.sizePage( view ); } );
-			if ( ! this.continuous ) { this.showSinglePage( this.pageNumber ); }
+			this.sizePages();
 			this.setupPageObserver();
 			this.goTo( this.pageNumber, true );
 			this.updateMobilePrompt();
@@ -231,9 +233,10 @@
 		}
 	};
 
-	Viewer.prototype.createPageViews = function () {
-		var self = this;
-		var preparations = [];
+	Viewer.prototype.createPageViews = async function () {
+		// Reserve space with the requested page's dimensions until each page enters the render window.
+		var first = await this.pdf.getPage( this.pageNumber );
+		this.defaultViewport = first.getViewport( { scale: 1 } );
 		for ( var number = 1; number <= this.pdf.numPages; number++ ) {
 			var element = document.createElement( 'div' );
 			element.className = 'wp-pdf-embed__page';
@@ -243,6 +246,7 @@
 			element.setAttribute( 'data-page-number', String( number ) );
 			var canvas = document.createElement( 'canvas' );
 			canvas.className = 'wp-pdf-embed__canvas';
+			canvas.width = canvas.height = 0;
 			canvas.setAttribute( 'aria-hidden', 'true' );
 			var highlights = document.createElement( 'div' );
 			highlights.className = 'wp-pdf-embed__highlights';
@@ -253,36 +257,94 @@
 			this.pages.appendChild( element );
 			this.pageViews.push( { number: number, element: element, canvas: canvas, highlights: highlights, annotations: annotations, page: null, baseViewport: null, viewport: null, renderTask: null, renderedScale: 0, textContent: null } );
 		}
-		this.pageViews.forEach( function ( view ) {
-			preparations.push( self.pdf.getPage( view.number ).then( function ( page ) { view.page = page; view.baseViewport = page.getViewport( { scale: 1 } ); } ) );
-		} );
-		return Promise.all( preparations );
+		var initial = this.pageViews[ this.pageNumber - 1 ];
+		initial.page = first;
+		initial.baseViewport = this.defaultViewport;
+	};
+
+	Viewer.prototype.loadPage = async function ( view ) {
+		if ( view.page ) { return view.page; }
+		if ( ! view.loading ) {
+			view.loading = this.pdf.getPage( view.number ).then( function ( page ) {
+				view.page = page;
+				view.baseViewport = page.getViewport( { scale: 1 } );
+				return page;
+			} ).finally( function () { view.loading = null; } );
+		}
+		return view.loading;
+	};
+
+	Viewer.prototype.sizePages = function () {
+		this.availableWidth = Math.max( 100, this.viewport.clientWidth - 32 );
+		this.pageViews.forEach( view => this.sizePage( view ) );
 	};
 
 	Viewer.prototype.sizePage = function ( view ) {
-		var availableWidth = Math.max( 100, this.viewport.clientWidth - 32 );
-		var scale = ( availableWidth / view.baseViewport.width ) * this.scaleMultiplier;
-		view.viewport = view.page.getViewport( { scale: scale } );
+		var base = view.baseViewport || this.defaultViewport;
+		var scale = ( this.availableWidth / base.width ) * this.scaleMultiplier;
+		view.viewport = base.clone( { scale: scale } );
 		view.element.style.width = Math.floor( view.viewport.width ) + 'px';
 		view.element.style.height = Math.floor( view.viewport.height ) + 'px';
 	};
 
 	Viewer.prototype.setupPageObserver = function () {
 		var self = this;
-		if ( window.IntersectionObserver ) {
-			this.pageObserver = new IntersectionObserver( function ( entries ) {
-				entries.forEach( function ( entry ) { if ( entry.isIntersecting ) { self.renderPage( self.pageViews[ parseInt( entry.target.getAttribute( 'data-page-number' ), 10 ) - 1 ] ); } } );
-			}, { root: this.viewport, rootMargin: '700px 0px' } );
-			this.pageViews.forEach( function ( view ) { self.pageObserver.observe( view.element ); } );
-		} else { this.renderVisiblePages(); }
+		if ( ! this.continuous || ! window.IntersectionObserver ) { return; }
+		this.pageObserver = new IntersectionObserver( function ( entries ) {
+			entries.forEach( function ( entry ) {
+				var view = self.pageViews[ Number( entry.target.dataset.pageNumber ) - 1 ];
+				view.observed = entry.isIntersecting;
+				if ( view.observed ) { self.requestPage( view ); } else { self.releasePage( view ); }
+			} );
+			self.handleScroll();
+		}, { root: this.viewport, rootMargin: '700px 0px' } );
+		this.pageViews.forEach( function ( view ) { self.pageObserver.observe( view.element ); } );
 	};
 
-	Viewer.prototype.renderPage = function ( view ) {
-		var self = this;
-		if ( ! view || ! view.viewport || view.renderedScale === view.viewport.scale || view.renderingScale === view.viewport.scale ) { return; }
+	Viewer.prototype.releasePage = function ( view ) {
+		if ( ! this.nearby.delete( view ) ) { return; }
+		this.pending.delete( view );
 		if ( view.renderTask ) { view.renderTask.cancel(); }
+		view.canvas.width = view.canvas.height = 0;
+		view.renderedScale = 0;
+		view.highlights.replaceChildren();
+	};
+
+	Viewer.prototype.requestPage = function ( view ) {
+		this.nearby.add( view );
+		if ( view.renderedScale === view.viewport.scale ) { return; }
+		this.pending.add( view );
+		this.pumpRenders();
+	};
+
+	Viewer.prototype.pumpRenders = function () {
+		var self = this;
+		for ( const view of this.pending ) {
+			if ( this.activeRenders >= 3 ) { break; }
+			if ( view.busy ) { continue; }
+			this.pending.delete( view );
+			view.busy = true;
+			this.activeRenders++;
+			this.renderPage( view ).catch( function ( error ) {
+				if ( ! error || error.name !== 'RenderingCancelledException' ) { self.showError( text( 'loadError', 'The PDF could not be loaded.' ) ); }
+			} ).finally( function () {
+				view.busy = false;
+				view.renderTask = null;
+				self.activeRenders--;
+				self.pumpRenders();
+			} );
+		}
+	};
+
+	Viewer.prototype.renderPage = async function ( view ) {
+		await this.loadPage( view );
+		if ( ! this.nearby.has( view ) || view.renderedScale === view.viewport.scale ) { return; }
+		var oldHeight = view.element.offsetHeight;
+		var above = view.element.offsetTop + oldHeight <= this.viewport.scrollTop;
+		this.sizePage( view );
+		if ( above ) { this.viewport.scrollTop += view.element.offsetHeight - oldHeight; }
 		var viewport = view.viewport;
-		view.renderingScale = viewport.scale;
+		view.renderedScale = 0;
 		var outputScale = Math.min( window.devicePixelRatio || 1, 2 );
 		view.canvas.width = Math.floor( view.viewport.width * outputScale );
 		view.canvas.height = Math.floor( view.viewport.height * outputScale );
@@ -290,16 +352,11 @@
 		view.canvas.style.height = Math.floor( view.viewport.height ) + 'px';
 		var task = view.page.render( { canvas: view.canvas, viewport: viewport, transform: outputScale !== 1 ? [ outputScale, 0, 0, outputScale, 0, 0 ] : null } );
 		view.renderTask = task;
-		task.promise.then( function () {
-			if ( task !== view.renderTask ) { return; }
-			view.renderedScale = viewport.scale;
-			self.renderAnnotations( view );
-			self.drawHighlights( view );
-		} ).catch( function ( error ) {
-			if ( ! error || error.name !== 'RenderingCancelledException' ) { self.showError( text( 'loadError', 'The PDF could not be loaded.' ) ); }
-		} ).finally( function () {
-			if ( task === view.renderTask ) { view.renderingScale = 0; }
-		} );
+		await task.promise;
+		if ( ! this.nearby.has( view ) ) { return; }
+		view.renderedScale = viewport.scale;
+		this.renderAnnotations( view );
+		this.drawHighlights( view );
 	};
 
 	Viewer.prototype.renderAnnotations = function ( view ) {
@@ -359,7 +416,15 @@
 		} );
 	};
 
-	Viewer.prototype.showSinglePage = function ( pageNumber ) { this.pageViews.forEach( function ( view ) { view.element.hidden = view.number !== pageNumber; } ); };
+	Viewer.prototype.showSinglePage = function ( pageNumber ) {
+		if ( this.singlePage ) {
+			this.singlePage.hidden = true;
+		} else {
+			this.pageViews.forEach( view => { view.element.hidden = true; } );
+		}
+		this.singlePage = this.pageViews[ pageNumber - 1 ].element;
+		this.singlePage.hidden = false;
+	};
 
 	Viewer.prototype.goTo = function ( pageNumber, immediate ) {
 		if ( ! this.isValidPage( pageNumber ) ) { return false; }
@@ -371,9 +436,15 @@
 		this.updateControls();
 		var view = this.pageViews[ pageNumber - 1 ];
 		if ( ! this.continuous ) { this.showSinglePage( pageNumber ); }
-		this.renderPage( view );
+		// A second jump can interrupt smooth scrolling before the first target enters the observer.
+		if ( this.jumpTarget && this.jumpTarget !== view && ! this.jumpTarget.observed ) {
+			this.releasePage( this.jumpTarget );
+		}
+		this.jumpTarget = view;
+		this.requestPage( view );
 		var reduceMotion = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 		this.viewport.scrollTo( { top: view.element.offsetTop - this.pages.offsetTop, behavior: immediate || reduceMotion ? 'instant' : 'smooth' } );
+		if ( this.continuous && ! this.pageObserver ) { this.renderVisiblePages(); }
 		return true;
 	};
 
@@ -408,7 +479,8 @@
 			var viewportTop = self.viewport.getBoundingClientRect().top;
 			var closest = self.pageNumber;
 			var distance = Infinity;
-			self.pageViews.forEach( function ( view ) {
+			if ( ! self.pageObserver ) { self.renderVisiblePages(); }
+			self.nearby.forEach( function ( view ) {
 				var currentDistance = Math.abs( view.element.getBoundingClientRect().top - viewportTop - 8 );
 				if ( currentDistance < distance ) { distance = currentDistance; closest = view.number; }
 			} );
@@ -419,14 +491,20 @@
 				}
 				self.updateControls();
 			}
-			if ( ! window.IntersectionObserver ) { self.renderVisiblePages(); }
 		} );
 	};
 
 	Viewer.prototype.renderVisiblePages = function () {
 		var viewportRect = this.viewport.getBoundingClientRect();
 		var self = this;
-		this.pageViews.forEach( function ( view ) { var rect = view.element.getBoundingClientRect(); if ( rect.bottom > viewportRect.top - 700 && rect.top < viewportRect.bottom + 700 ) { self.renderPage( view ); } } );
+		this.pageViews.forEach( function ( view ) {
+			var rect = view.element.getBoundingClientRect();
+			if ( rect.bottom > viewportRect.top - 700 && rect.top < viewportRect.bottom + 700 ) {
+				self.requestPage( view );
+			} else {
+				self.releasePage( view );
+			}
+		} );
 	};
 
 	Viewer.prototype.zoom = function ( delta ) {
@@ -443,8 +521,9 @@
 		var self = this;
 		if ( ! this.ready ) { return; }
 		if ( this.textPanel.hidden ) {
-			this.pageViews.forEach( function ( view ) { self.sizePage( view ); } );
-			if ( this.continuous ) { this.renderVisiblePages(); } else { this.renderPage( this.pageViews[ this.pageNumber - 1 ] ); }
+			this.sizePages();
+			this.nearby.forEach( function ( view ) { self.requestPage( view ); } );
+			if ( this.continuous && ! this.pageObserver ) { this.renderVisiblePages(); }
 		}
 		this.updateMobilePrompt();
 	};
@@ -457,7 +536,7 @@
 
 	Viewer.prototype.getPageText = function ( view ) {
 		if ( ! view.textPromise ) {
-			view.textPromise = view.page.getTextContent().then( function ( content ) {
+			view.textPromise = this.loadPage( view ).then( page => page.getTextContent() ).then( function ( content ) {
 				view.textContent = content;
 				return content;
 			} ).catch( function ( error ) {
@@ -522,65 +601,71 @@
 		}
 	};
 
-	Viewer.prototype.performSearch = function () {
-		var self = this;
+	Viewer.prototype.performSearch = async function () {
 		var query = this.searchInput.value.trim().toLocaleLowerCase();
 		var request = this.searchRequest = ( this.searchRequest || 0 ) + 1;
 		this.searchMatches = [];
 		this.searchIndex = -1;
-		this.clearHighlights();
+		this.pageViews.forEach( function ( view ) { view.matches = []; } );
+		this.nearby.forEach( function ( view ) { view.highlights.replaceChildren(); } );
 		if ( ! query || ! this.ready ) { this.searchStatus.textContent = ''; return; }
 		this.searchStatus.textContent = text( 'loadingText', 'Loading document text…' );
-		Promise.all( this.pageViews.map( function ( view ) {
-			return self.getPageText( view ).then( function ( content ) {
-				var matches = [];
+		try {
+			var matches = [];
+			for ( var view of this.pageViews ) {
+				var content = await this.getPageText( view );
+				if ( request !== this.searchRequest || query !== this.searchInput.value.trim().toLocaleLowerCase() ) { return; }
 				content.items.forEach( function ( item, itemIndex ) {
 					var haystack = ( item.str || '' ).toLocaleLowerCase();
 					var offset = haystack.indexOf( query );
-					while ( offset !== -1 ) { matches.push( { page: view.number, itemIndex: itemIndex, offset: offset, length: query.length } ); offset = haystack.indexOf( query, offset + query.length ); }
+					while ( offset !== -1 ) {
+						matches.push( { page: view.number, itemIndex: itemIndex, offset: offset, length: query.length } );
+						offset = haystack.indexOf( query, offset + query.length );
+					}
 				} );
-				return matches;
+			}
+			this.searchMatches = matches;
+			if ( ! matches.length ) { this.searchStatus.textContent = text( 'noMatches', 'No matches found' ); return; }
+			matches.forEach( match => {
+				match.indexInPage = this.pageViews[ match.page - 1 ].matches.push( match ) - 1;
 			} );
-		} ) ).then( function ( results ) {
-			if ( request !== self.searchRequest || query !== self.searchInput.value.trim().toLocaleLowerCase() ) { return; }
-			self.searchMatches = results.flat();
-			if ( self.searchMatches.length ) { self.searchIndex = 0; self.goToSearchMatch(); } else { self.searchStatus.textContent = text( 'noMatches', 'No matches found' ); }
-		} ).catch( function () {
-			if ( request === self.searchRequest ) { self.searchStatus.textContent = text( 'searchError', 'The document text could not be searched.' ); }
-		} );
+			this.nearby.forEach( page => this.drawHighlights( page ) );
+			this.findNext( 1 );
+		} catch ( error ) {
+			if ( request === this.searchRequest ) { this.searchStatus.textContent = text( 'searchError', 'The document text could not be searched.' ); }
+		}
 	};
 
-	Viewer.prototype.findNext = function ( direction ) { if ( ! this.searchMatches.length ) { this.performSearch(); return; } this.searchIndex = ( this.searchIndex + direction + this.searchMatches.length ) % this.searchMatches.length; this.goToSearchMatch(); };
-
-	Viewer.prototype.goToSearchMatch = function () {
+	Viewer.prototype.findNext = function ( direction ) {
+		if ( ! this.searchMatches.length ) { this.performSearch(); return; }
+		var previous = this.searchMatches[ this.searchIndex ];
+		this.searchIndex = ( this.searchIndex + direction + this.searchMatches.length ) % this.searchMatches.length;
 		var match = this.searchMatches[ this.searchIndex ];
 		this.searchStatus.textContent = text( 'searchPosition', 'Match %1$s of %2$s on page %3$s' )
 			.replace( '%1$s', this.searchIndex + 1 ).replace( '%2$s', this.searchMatches.length ).replace( '%3$s', match.page );
+		if ( previous ) { this.pageViews[ previous.page - 1 ].highlights.querySelector( '.is-current' )?.classList.remove( 'is-current' ); }
+		var view = this.pageViews[ match.page - 1 ];
+		this.sizePage( view );
 		this.goTo( match.page, true );
-		var self = this;
-		window.setTimeout( function () {
-			self.pageViews.forEach( function ( view ) { self.drawHighlights( view ); } );
-			var current = self.pageViews[ match.page - 1 ].highlights.querySelector( '.is-current' );
-			if ( current ) {
-				self.viewport.scrollTop = self.pageViews[ match.page - 1 ].element.offsetTop + current.offsetTop - ( self.viewport.clientHeight / 2 );
-			}
-		}, 0 );
+		if ( ! view.highlights.childElementCount ) { this.drawHighlights( view ); }
+		var current = view.highlights.children[ match.indexInPage ];
+		if ( current ) {
+			current.classList.add( 'is-current' );
+			this.viewport.scrollTop = view.element.offsetTop + current.offsetTop - ( this.viewport.clientHeight / 2 );
+		}
 	};
-
-	Viewer.prototype.clearHighlights = function () { this.pageViews.forEach( function ( view ) { view.highlights.innerHTML = ''; } ); };
 
 	Viewer.prototype.drawHighlights = function ( view ) {
 		var self = this;
-		view.highlights.innerHTML = '';
-		if ( ! view.textContent || ! view.viewport || ! this.searchMatches.length ) { return; }
-		this.searchMatches.forEach( function ( match, matchIndex ) {
-			if ( match.page !== view.number ) { return; }
+		view.highlights.replaceChildren();
+		if ( ! view.matches || ! view.matches.length ) { return; }
+		view.matches.forEach( function ( match ) {
 			var item = view.textContent.items[ match.itemIndex ];
 			var transform = self.pdfjs.Util.transform( view.viewport.transform, item.transform );
 			var height = Math.max( 4, Math.hypot( transform[ 2 ], transform[ 3 ] ) );
 			var itemWidth = Math.max( 4, item.width * view.viewport.scale );
 			var highlight = document.createElement( 'span' );
-			highlight.className = 'wp-pdf-embed__highlight' + ( matchIndex === self.searchIndex ? ' is-current' : '' );
+			highlight.className = 'wp-pdf-embed__highlight' + ( match === self.searchMatches[ self.searchIndex ] ? ' is-current' : '' );
 			highlight.style.left = ( transform[ 4 ] + itemWidth * ( item.str.length ? match.offset / item.str.length : 0 ) ) + 'px';
 			highlight.style.top = ( transform[ 5 ] - height ) + 'px';
 			highlight.style.width = Math.max( 3, itemWidth * ( item.str.length ? match.length / item.str.length : 1 ) ) + 'px';

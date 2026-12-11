@@ -141,6 +141,8 @@ body .wp-pdf-embed .wp-pdf-embed__toolbar .wp-pdf-embed__page-input {
 }
 
 .wp-pdf-embed__viewport {
+	/* Document pages must not increase the minimum height of the viewer. */
+	contain: size;
 	position: relative;
 	flex: 1 1 auto;
 	min-height: 10rem;
