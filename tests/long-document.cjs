@@ -8,7 +8,10 @@ const { chromium, webkit } = require('playwright-core');
 
 function documentBytes(count) {
 	const pages = Array.from({ length: count }, (_, i) => (i + 5) + ' 0 R');
-	const stream = 'BT /F1 14 Tf 54 690 Td (Book Book Book Book Book) Tj ET\n';
+	// Each font change forces a separate PDF.js item, even within a single word.
+	const stream = 'BT /F1 14 Tf 54 690 Td (Book Book Book Book Book) Tj ' +
+		'0 -30 Td (Library ) Tj /F1 15 Tf (ca) Tj /F1 14 Tf (rd.) Tj ' +
+		'0 -30 Td (Library card.) Tj ET\n';
 	const objects = [
 		'<< /Type /Catalog /Pages 2 0 R >>',
 		'<< /Type /Pages /Kids [' + pages.join(' ') + '] /Count ' + count + ' >>',
@@ -71,6 +74,23 @@ async function check(browser, continuous) {
 		await page.getByText('Match 6 of 1000 on page 2', { exact: true }).waitFor();
 		await waitForPage(2);
 		assert.equal(await page.locator('.wp-pdf-embed__highlight.is-current').count(), 1);
+		await page.locator('.wp-pdf-embed__search-input').fill('library card.');
+		await page.getByText('Match 1 of 400 on page 1', { exact: true }).waitFor();
+		const current = page.locator('.wp-pdf-embed__highlight.is-current');
+		assert.equal(await current.count(), 3, 'Highlight every fragment of one phrase.');
+		await next.click();
+		await page.getByText('Match 2 of 400 on page 1', { exact: true }).waitFor();
+		assert.equal(await current.count(), 1, 'Move to the next whole match, not the next fragment.');
+		await next.click();
+		await page.getByText('Match 3 of 400 on page 2', { exact: true }).waitFor();
+		await waitForPage(2);
+		assert.equal(await current.count(), 3);
+		await page.locator('.wp-pdf-embed__search-input').fill('card. Library');
+		await page.getByText('Match 1 of 200 on page 1', { exact: true }).waitFor();
+		assert.equal(await current.count(), 3, 'Find a wrapped phrase on the same page.');
+		await page.locator('.wp-pdf-embed__search-input').fill('library card?');
+		await page.getByText('No matches found', { exact: true }).waitFor();
+		assert.equal(await current.count(), 0);
 		await page.locator('.wp-pdf-embed__text-toggle').click();
 		await page.waitForFunction(() => document.querySelectorAll('.wp-pdf-embed__text-page').length === 200);
 		assert.deepEqual(errors, []);

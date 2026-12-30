@@ -601,8 +601,38 @@
 		}
 	};
 
+	// PDF.js can split a word at a font change. Search the page once, then
+	// map each match back to the text items that supply its coordinates.
+	function collectPageMatches( view, pattern, matches ) {
+		var pageText = '';
+		var runs = [];
+		view.textContent.items.forEach( function ( item, itemIndex ) {
+			if ( item.str ) {
+				var start = pageText.length;
+				pageText += item.str;
+				// PDF.js may supply the space between words as its own item.
+				if ( item.str.trim() ) {
+					runs.push( { itemIndex: itemIndex, start: start, end: pageText.length } );
+				}
+			}
+			if ( item.hasEOL ) { pageText += '\n'; }
+		} );
+		var first = 0;
+		for ( const hit of pageText.matchAll( pattern ) ) {
+			var end = hit.index + hit[ 0 ].length;
+			var fragments = [];
+			while ( first < runs.length && runs[ first ].end <= hit.index ) { first++; }
+			for ( var i = first; i < runs.length && runs[ i ].start < end; i++ ) {
+				var run = runs[ i ];
+				var start = Math.max( run.start, hit.index );
+				fragments.push( { itemIndex: run.itemIndex, offset: start - run.start, length: Math.min( run.end, end ) - start } );
+			}
+			matches.push( { page: view.number, fragments: fragments } );
+		}
+	}
+
 	Viewer.prototype.performSearch = async function () {
-		var query = this.searchInput.value.trim().toLocaleLowerCase();
+		var query = this.searchInput.value.trim();
 		var request = this.searchRequest = ( this.searchRequest || 0 ) + 1;
 		this.searchMatches = [];
 		this.searchIndex = -1;
@@ -612,17 +642,12 @@
 		this.searchStatus.textContent = text( 'loadingText', 'Loading document text…' );
 		try {
 			var matches = [];
+			// Match literal text and allow a phrase to wrap onto another line.
+			var pattern = new RegExp( query.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ).replace( /\s+/g, '\\s+' ), 'giu' );
 			for ( var view of this.pageViews ) {
-				var content = await this.getPageText( view );
-				if ( request !== this.searchRequest || query !== this.searchInput.value.trim().toLocaleLowerCase() ) { return; }
-				content.items.forEach( function ( item, itemIndex ) {
-					var haystack = ( item.str || '' ).toLocaleLowerCase();
-					var offset = haystack.indexOf( query );
-					while ( offset !== -1 ) {
-						matches.push( { page: view.number, itemIndex: itemIndex, offset: offset, length: query.length } );
-						offset = haystack.indexOf( query, offset + query.length );
-					}
-				} );
+				await this.getPageText( view );
+				if ( request !== this.searchRequest || query !== this.searchInput.value.trim() ) { return; }
+				collectPageMatches( view, pattern, matches );
 			}
 			this.searchMatches = matches;
 			if ( ! matches.length ) { this.searchStatus.textContent = text( 'noMatches', 'No matches found' ); return; }
@@ -643,15 +668,17 @@
 		var match = this.searchMatches[ this.searchIndex ];
 		this.searchStatus.textContent = text( 'searchPosition', 'Match %1$s of %2$s on page %3$s' )
 			.replace( '%1$s', this.searchIndex + 1 ).replace( '%2$s', this.searchMatches.length ).replace( '%3$s', match.page );
-		if ( previous ) { this.pageViews[ previous.page - 1 ].highlights.querySelector( '.is-current' )?.classList.remove( 'is-current' ); }
+		if ( previous ) {
+			this.pageViews[ previous.page - 1 ].highlights.querySelectorAll( '.is-current' ).forEach( node => node.classList.remove( 'is-current' ) );
+		}
 		var view = this.pageViews[ match.page - 1 ];
 		this.sizePage( view );
 		this.goTo( match.page, true );
 		if ( ! view.highlights.childElementCount ) { this.drawHighlights( view ); }
-		var current = view.highlights.children[ match.indexInPage ];
-		if ( current ) {
-			current.classList.add( 'is-current' );
-			this.viewport.scrollTop = view.element.offsetTop + current.offsetTop - ( this.viewport.clientHeight / 2 );
+		var current = view.highlights.querySelectorAll( '[data-match="' + match.indexInPage + '"]' );
+		current.forEach( node => node.classList.add( 'is-current' ) );
+		if ( current.length ) {
+			this.viewport.scrollTop = view.element.offsetTop + current[ 0 ].offsetTop - ( this.viewport.clientHeight / 2 );
 		}
 	};
 
@@ -660,17 +687,20 @@
 		view.highlights.replaceChildren();
 		if ( ! view.matches || ! view.matches.length ) { return; }
 		view.matches.forEach( function ( match ) {
-			var item = view.textContent.items[ match.itemIndex ];
-			var transform = self.pdfjs.Util.transform( view.viewport.transform, item.transform );
-			var height = Math.max( 4, Math.hypot( transform[ 2 ], transform[ 3 ] ) );
-			var itemWidth = Math.max( 4, item.width * view.viewport.scale );
-			var highlight = document.createElement( 'span' );
-			highlight.className = 'wp-pdf-embed__highlight' + ( match === self.searchMatches[ self.searchIndex ] ? ' is-current' : '' );
-			highlight.style.left = ( transform[ 4 ] + itemWidth * ( item.str.length ? match.offset / item.str.length : 0 ) ) + 'px';
-			highlight.style.top = ( transform[ 5 ] - height ) + 'px';
-			highlight.style.width = Math.max( 3, itemWidth * ( item.str.length ? match.length / item.str.length : 1 ) ) + 'px';
-			highlight.style.height = height + 'px';
-			view.highlights.appendChild( highlight );
+			match.fragments.forEach( function ( fragment ) {
+				var item = view.textContent.items[ fragment.itemIndex ];
+				var transform = self.pdfjs.Util.transform( view.viewport.transform, item.transform );
+				var height = Math.max( 4, Math.hypot( transform[ 2 ], transform[ 3 ] ) );
+				var unit = Math.max( 4, item.width * view.viewport.scale ) / item.str.length;
+				var highlight = document.createElement( 'span' );
+				highlight.dataset.match = match.indexInPage;
+				highlight.className = 'wp-pdf-embed__highlight' + ( match === self.searchMatches[ self.searchIndex ] ? ' is-current' : '' );
+				highlight.style.left = ( transform[ 4 ] + unit * fragment.offset ) + 'px';
+				highlight.style.top = ( transform[ 5 ] - height ) + 'px';
+				highlight.style.width = Math.max( 3, unit * fragment.length ) + 'px';
+				highlight.style.height = height + 'px';
+				view.highlights.appendChild( highlight );
+			} );
 		} );
 	};
 
